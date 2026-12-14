@@ -20,7 +20,7 @@ const TOAST_DURATION_MS = 3000;
 
 // 입력창과 높이 측정용 미러가 줄바꿈까지 똑같이 렌더되어야 글 높이가 맞는다.
 const TEXT_STYLE =
-  "w-full whitespace-pre-wrap break-words text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineM,28px)] font-bold leading-[1.3]";
+  "w-full whitespace-pre-wrap break-words text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineM,28px)] font-[number:var(--typographyFontWeightHeadlineM,600)] leading-[1.3]";
 
 /** 기록하기 — 쓰기 전용 전체 화면. 시스템(네이티브) 키보드를 그대로 사용 */
 export default function WritePage() {
@@ -158,7 +158,7 @@ export default function WritePage() {
             className={`${TEXT_STYLE} no-scrollbar absolute inset-0 h-full resize-none overflow-y-auto bg-transparent text-[color:var(--colorElementBase1Default,#35363b)] outline-none placeholder:text-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.3))]`}
           />
         </div>
-        <p className="w-full shrink-0 text-right font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeCaptionM,10px)] leading-[1.2] text-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.3))]">
+        <p className="w-full shrink-0 text-right font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeCaptionM,10px)] font-[number:var(--typographyFontWeightCaptionM,400)] leading-[1.2] text-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.3))]">
           {text.length}/{MAX_LENGTH}
         </p>
         {EMOTION_PICKER_ENABLED && !isEmpty && <EmotionArea emotion={emotion} onChange={() => setPickerOpen(true)} />}

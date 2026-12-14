@@ -58,9 +58,9 @@ const heightClasses: Record<ListItemSize, string> = {
 };
 
 const labelSizeClasses: Record<ListItemSize, string> = {
-  S: "text-[length:var(--typographyFontSizeLabelXS,12px)]",
-  M: "text-[length:var(--typographyFontSizeLabelS,14px)]",
-  L: "text-[length:var(--typographyFontSizeLabelM,16px)]",
+  S: "text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)]",
+  M: "text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)]",
+  L: "text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)]",
 };
 
 /** Plus 아이콘 (leading icon + label용) */
@@ -120,7 +120,7 @@ export function ListItem({
 
   const baseRowClasses = cn(
     "flex w-full items-center py-0",
-    "font-[family-name:var(--typographyFontFamily)] font-semibold leading-[1.2]",
+    "font-[family-name:var(--typographyFontFamily)] leading-[1.2]",
     "text-[color:var(--colorElementBase2Default)]",
     heightClasses[size],
     variant === "labelSwitch" && "gap-4 pl-[var(--gridPaddingS,8px)] pr-[var(--gridPadding2XS,4px)]",
@@ -151,10 +151,10 @@ export function ListItem({
 
       {isLabelLabel ? (
         <>
-          <span className={cn(labelClasses, "text-[length:var(--typographyFontSizeLabelM,16px)]")}>
+          <span className={cn(labelClasses, "text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)]")}>
             {label}
           </span>
-          <span className="shrink-0 font-bold text-[length:var(--typographyFontSizeLabelL,18px)] whitespace-nowrap">
+          <span className="shrink-0 font-[number:var(--typographyFontWeightLabelL,600)] text-[length:var(--typographyFontSizeLabelL,18px)] whitespace-nowrap">
             {secondaryLabel}
           </span>
         </>

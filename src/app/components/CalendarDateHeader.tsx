@@ -24,7 +24,7 @@ export function CalendarDateHeader({ className, labels = WEEKDAY_LABELS }: Calen
     <div
       className={cn(
         "flex h-[40px] w-full items-center pb-1 text-center",
-        "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-semibold leading-[1.2]",
+        "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.2]",
         "text-[color:var(--colorElementBase3Default)]",
         className
       )}

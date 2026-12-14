@@ -91,7 +91,7 @@ export function EmotionPickerSheet({ selectedId, onClose, onConfirm }: EmotionPi
             <Button variant="container" level="secondary" size="L" onClick={onClose}>
               취소
             </Button>
-            <h2 className="pointer-events-none absolute inset-x-0 text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-semibold leading-[1.2] text-[color:var(--colorElementBase1Default,#35363b)]">
+            <h2 className="pointer-events-none absolute inset-x-0 text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[1.2] text-[color:var(--colorElementBase1Default,#35363b)]">
               감정 선택하기
             </h2>
             <Button

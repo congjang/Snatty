@@ -69,7 +69,7 @@ export function Card2LineVer({
   const weatherLineNode =
     weatherLine != null && weatherLine !== "" ? (
       <p
-        className="text-[length:var(--typographyFontSizeLabelXS,12px)] font-medium leading-[1.4] text-[color:var(--colorElementBase3Default,#8f9099)] [word-break:keep-all]"
+        className="text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.4] text-[color:var(--colorElementBase3Default,#8f9099)] [word-break:keep-all]"
         data-name="weather_line"
       >
         {weatherLine}
@@ -79,7 +79,7 @@ export function Card2LineVer({
   const bodyM = (
     <p
       className={cn(
-        "min-w-full w-min font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeBodyS,14px)] font-semibold leading-[1.6] text-[color:var(--colorElementBase1Default,#35363b)] [word-break:keep-all]",
+        "min-w-full w-min font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeBodyS,14px)] font-[number:var(--typographyFontWeightBodyS,500)] leading-[1.6] text-[color:var(--colorElementBase1Default,#35363b)] [word-break:keep-all]",
         recordTextClassName
       )}
       data-name="card_record_txt"
@@ -91,7 +91,7 @@ export function Card2LineVer({
   const headlineL = (
     <p
       className={cn(
-        "min-w-full w-min text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineS,24px)] font-bold leading-[1.3] text-[color:var(--colorElementBase1Default,#35363b)] [word-break:keep-all]",
+        "min-w-full w-min text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineS,24px)] font-[number:var(--typographyFontWeightHeadlineS,600)] leading-[1.3] text-[color:var(--colorElementBase1Default,#35363b)] [word-break:keep-all]",
         recordTextClassName
       )}
       data-name="card_record_txt"
