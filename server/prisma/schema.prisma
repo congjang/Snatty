@@ -10,18 +10,37 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  /// AUTH 도입 이전 X-Dev-Email로 생성된 placeholder User는 null — signup 전까지 로그인 불가.
-  passwordHash String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String    @id @default(cuid())
+  email         String    @unique
+  /// 소셜 전용 계정과 AUTH 이전 placeholder는 null. 이메일 가입으로 비밀번호를 붙일 수 없다(409).
+  passwordHash  String?
+  /// 가입 시 필수 동의(만 14세 이상·이용약관·개인정보 수집·이용)를 받은 시각. 동의 전에는 계정을 만들지 않는다.
+  termsAgreedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  entries         JournalEntry[]
-  aiArtifacts     AiArtifact[]
-  reminderSpecs   ReminderSpec[]
-  pushTokens      DevicePushToken[]
-  refreshTokens   RefreshToken[]
+  entries        JournalEntry[]
+  socialAccounts SocialAccount[]
+  aiArtifacts    AiArtifact[]
+  reminderSpecs  ReminderSpec[]
+  pushTokens     DevicePushToken[]
+  refreshTokens  RefreshToken[]
+}
+
+/// Apple·Google 로그인 연결. 계정 1개에 로그인 방법 여러 개를 둘 수 있고,
+/// 같은 이메일이라도 사용자가 직접 확인하기 전에는 자동으로 연결하지 않는다.
+model SocialAccount {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "apple" | "google"
+  provider  String
+  /// provider가 발급한 사용자 고유 id(identity token의 sub)
+  subject   String
+  createdAt DateTime @default(now())
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
 }
 
 /// docs/auth-token-strategy.md §5 — 평문 저장 금지, SHA-256 해시만 저장. 리프레시마다 회전.
