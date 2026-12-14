@@ -64,7 +64,9 @@ export function verifyAccessToken(token: string): { sub: string } | null {
     if (
       typeof payload === "object" &&
       payload !== null &&
-      typeof payload.sub === "string"
+      typeof payload.sub === "string" &&
+      // 다른 용도로 서명한 토큰(예: 소셜 연결 증표)은 aud가 있으므로 access token으로 받지 않는다.
+      payload.aud === undefined
     ) {
       return { sub: payload.sub };
     }
@@ -81,4 +83,45 @@ export function generateRefreshToken(): string {
 
 export function hashRefreshToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/**
+ * 같은 이메일 계정에 소셜 로그인을 "연결"하기 위한 일회성 증표.
+ * provider가 확인한 (provider, subject, email)을 10분 동안만 담아 두고, 사용자가 기존
+ * 계정으로 본인 확인(로그인)을 마친 뒤 POST /v1/auth/social/link로 제출한다.
+ * access token으로 오인되지 않도록 sub를 넣지 않고 전용 audience로 서명한다.
+ */
+const SOCIAL_LINK_AUDIENCE = "snatty-social-link";
+export const SOCIAL_LINK_TOKEN_TTL = "10m";
+
+export interface SocialLinkClaims {
+  provider: "apple" | "google";
+  subject: string;
+  email: string;
+}
+
+export function signSocialLinkToken(claims: SocialLinkClaims): string {
+  return jwt.sign(
+    { provider: claims.provider, providerSubject: claims.subject, email: claims.email },
+    jwtSecret(),
+    { audience: SOCIAL_LINK_AUDIENCE, expiresIn: SOCIAL_LINK_TOKEN_TTL },
+  );
+}
+
+export function verifySocialLinkToken(token: string): SocialLinkClaims | null {
+  try {
+    const payload = jwt.verify(token, jwtSecret(), { audience: SOCIAL_LINK_AUDIENCE });
+    if (typeof payload !== "object" || payload === null) return null;
+    const { provider, providerSubject, email } = payload as Record<string, unknown>;
+    if (
+      (provider === "apple" || provider === "google") &&
+      typeof providerSubject === "string" &&
+      typeof email === "string"
+    ) {
+      return { provider, subject: providerSubject, email };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }

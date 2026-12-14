@@ -5,9 +5,17 @@ import jwksClient from "jwks-rsa";
 export type SocialProvider = "apple" | "google";
 
 export interface SocialIdentity {
-  email: string;
-  /** provider가 발급한 사용자 고유 id(JWT sub) — 현재는 이메일 매칭에만 쓰고 별도 저장은 안 함. */
+  /** provider가 발급한 사용자 고유 id(JWT sub). SocialAccount(provider, subject)로 계정과 연결한다. */
   subject: string;
+  /** Apple은 두 번째 로그인부터 email을 생략할 수 있다 — 이미 연결된 계정이면 sub만으로 충분. */
+  email: string | null;
+  /** provider가 이 이메일의 소유를 확인했는지(email_verified). 확인 안 된 이메일로는 계정을 만들거나 찾지 않는다. */
+  emailVerified: boolean;
+}
+
+/** email_verified 클레임은 provider에 따라 boolean 또는 "true"/"false" 문자열로 온다. */
+function readEmailVerified(value: unknown): boolean {
+  return value === true || value === "true";
 }
 
 /** 설정 누락(CLIENT_ID 미설정) — 라우트에서 503으로 매핑. */
@@ -111,16 +119,17 @@ export async function verifySocialIdentityToken(
     );
   }
 
-  const email = typeof payload.email === "string" ? payload.email : null;
   const subject = typeof payload.sub === "string" ? payload.sub : null;
-  if (!email || !subject) {
-    // Apple은 최초 인가 시 1회만 email 클레임을 내려줄 수 있음 — 클라이언트가 그때
-    // 받은 email을 캐시해 재전달하는 흐름이 필요하다는 뜻(현재 클라이언트 UI 미구현,
-    // docs/PROGRESS_CHECKLIST.md의 "이 정책이 만든 새 실행 항목" 참고).
-    throw new SocialAuthVerificationError(
-      "identity token missing required email/sub claim",
-    );
+  if (!subject) {
+    throw new SocialAuthVerificationError("identity token missing sub claim");
   }
+  // email은 소문자로 맞춰 저장·비교한다(같은 주소의 대소문자 차이로 계정이 갈리지 않게).
+  const email =
+    typeof payload.email === "string" ? payload.email.trim().toLowerCase() : null;
 
-  return { email, subject };
+  return {
+    subject,
+    email,
+    emailVerified: email !== null && readEmailVerified(payload.email_verified),
+  };
 }
