@@ -123,10 +123,10 @@
   --fontSize8: 28px;
   --fontSize9: 32px;
   --fontWeightBold: 700;
-  --fontWeightExtraBold: 800;
   --fontWeightLight: 300;
-  --fontWeightMedium: 600;
+  --fontWeightMedium: 500;
   --fontWeightRegular: 400;
+  --fontWeightSemibold: 600;
   /* —— Font family —— */
   --fontFamily: Pretendard, sans-serif;
 }
