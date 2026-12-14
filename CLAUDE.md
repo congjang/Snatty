@@ -75,6 +75,7 @@ style={{ color: '#046253' }}
 src/app/
 ├── page.tsx              # 홈: 모아보기 가로 타임라인 (맨 끝 "새 기록" 카드/FAB → /write)
 ├── write/page.tsx        # 기록하기: 쓰기 전용 전체 화면 (취소/완료)
+├── login/page.tsx        # 로그인·가입(이메일·Apple·Google) — 시안 대기, 임시 배치
 ├── my/page.tsx           # 마이페이지
 ├── playground/page.tsx   # 컴포넌트 갤러리 (제품 화면 아님)
 ├── api/                  # Next.js Route Handlers (BFF)
@@ -196,6 +197,8 @@ npx prisma studio        # DB 관리 UI
 |------|------|-----------|------|
 | `NEXT_PUBLIC_SNATTY_API_URL` | `.env.local` | 선택 | API 서버 주소 (없으면 로컬 전용) |
 | `NEXT_PUBLIC_DEV_EMAIL` | `.env.local` | 개발 선택 | 개발용 이메일 인증 |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | `.env.local` | 선택 | 로그인 화면 Google 버튼(공개 값, 서버 `GOOGLE_CLIENT_ID`와 동일). 없으면 버튼 비활성 |
+| `NEXT_PUBLIC_APPLE_SERVICES_ID` / `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `.env.local` | 선택 | 로그인 화면 Apple 버튼(공개 값, Services ID·Return URL). 없으면 버튼 비활성 |
 | `NEXT_PUBLIC_FEATURE_EMOTION` | `.env.local` | 선택 | `true`면 기록하기 감정 선택 노출(기본 꺼짐, 바꾼 뒤 재빌드) |
 | `OPENWEATHERMAP_API_KEY` | `.env.local` | 날씨 기능 필수 | OWM API 키 |
 | `KAKAO_REST_API_KEY` | `.env.local` | 선택 | 역지오코딩(시·구·동 단위 한글 지역명) |

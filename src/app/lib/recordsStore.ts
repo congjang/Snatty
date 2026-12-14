@@ -325,3 +325,125 @@ export function clearAllRecords() {
     // ignore
   }
 }
+// ─── 로그아웃 후 이 기기 기록 보관(2026-12-14 PO 결정 7) ─────────────────────────
+// 로그아웃해도 이 기기의 기록을 지우지 않는다. 대신 계정별 보관 영역으로 옮겨 게스트 화면에는
+// 보이지 않게 하고(공유 기기 보호), 같은 계정으로 다시 로그인하면 불러올지 묻는다.
+// 보관 영역도 기록 스키마 버전을 함께 저장해, 버전이 바뀌면 migrateRecords()로 옮긴다(CLAUDE.md §5-2).
+
+export const DEVICE_STASH_KEY = "snatty-device-stash-v1";
+
+type DeviceStash = Record<string, StoredRecord[]>;
+
+function stashAccountKey(account: string): string {
+  return account.trim().toLowerCase();
+}
+
+function readStash(): DeviceStash {
+  if (!isBrowser()) return {};
+  try {
+    const raw = window.localStorage.getItem(DEVICE_STASH_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const version: unknown = "schemaVersion" in parsed ? parsed.schemaVersion : undefined;
+    const accounts: unknown = "accounts" in parsed ? parsed.accounts : undefined;
+    if (typeof version !== "number" || typeof accounts !== "object" || accounts === null) return {};
+    const out: DeviceStash = {};
+    for (const [account, list] of Object.entries(accounts)) {
+      if (!Array.isArray(list)) continue;
+      const migrated = version === CURRENT_SCHEMA_VERSION ? list : migrateRecords(list, version);
+      const valid = migrated.filter(validateRecord);
+      if (valid.length > 0) out[account] = valid;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeStash(stash: DeviceStash): boolean {
+  if (!isBrowser()) return true;
+  try {
+    if (Object.keys(stash).length === 0) {
+      window.localStorage.removeItem(DEVICE_STASH_KEY);
+    } else {
+      window.localStorage.setItem(
+        DEVICE_STASH_KEY,
+        JSON.stringify({ schemaVersion: CURRENT_SCHEMA_VERSION, accounts: stash }),
+      );
+    }
+    return true;
+  } catch (e) {
+    console.warn("[recordsStore] 이 기기 기록 보관 실패 — 저장 공간이 가득 찼거나 프라이빗 모드일 수 있습니다", e);
+    return false;
+  }
+}
+
+/** id 기준 합치기 — primary 쪽 기록을 우선하고 최신순으로 정렬. */
+function mergeById(primary: StoredRecord[], extra: StoredRecord[]): StoredRecord[] {
+  const byId = new Map<string, StoredRecord>();
+  for (const r of extra) byId.set(r.id, r);
+  for (const r of primary) byId.set(r.id, r);
+  return [...byId.values()].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+}
+
+/**
+ * 현재 화면의 기록을 계정 보관 영역으로 옮긴다(로그아웃·계정 전환 직전).
+ * 보관에 실패하면 false — 호출부는 기록을 지우지 말아야 한다(유실 방지).
+ */
+export function stashRecordsForAccount(account: string): boolean {
+  const current = readRaw();
+  if (current.length === 0) return true;
+  const key = stashAccountKey(account);
+  const stash = readStash();
+  stash[key] = mergeById(current, stash[key] ?? []);
+  return writeStash(stash);
+}
+
+export interface StashedSummary {
+  total: number;
+  /** 아직 서버에 올리지 못한 기록 수 */
+  unsynced: number;
+}
+
+/** 이 계정으로 이 기기에 보관된 기록 수(재로그인 시 불러올지 묻는 데 사용). */
+export function getStashedSummary(account: string): StashedSummary {
+  const list = readStash()[stashAccountKey(account)] ?? [];
+  return { total: list.length, unsynced: list.filter((r) => r.synced !== true).length };
+}
+
+/** 보관된 기록을 현재 기록과 합쳐 다시 보이게 한다. 성공하면 보관 영역에서 지운다. 불러온 개수 반환. */
+export async function restoreStashedRecords(account: string): Promise<number> {
+  const key = stashAccountKey(account);
+  return withRecordsLock(() => {
+    const stash = readStash();
+    const stashed = stash[key] ?? [];
+    if (stashed.length === 0) return 0;
+    const merged = mergeById(readRaw(), stashed);
+    if (!writeRaw(merged)) return 0;
+    writeMeta({ schemaVersion: CURRENT_SCHEMA_VERSION });
+    memoryCache = merged;
+    delete stash[key];
+    writeStash(stash);
+    return stashed.length;
+  });
+}
+
+/** 이 기기에 있는 기록 전체(현재 화면 + 계정별 보관분) 요약 — 설정의 "이 기기 기록 삭제" 확인용. */
+export function getDeviceRecordsSummary(): StashedSummary {
+  const all = [...readRaw(), ...Object.values(readStash()).flat()];
+  return { total: all.length, unsynced: all.filter((r) => r.synced !== true).length };
+}
+
+/** 이 기기에 저장된 기록을 모두 지운다(현재 화면 + 계정별 보관분). 서버 계정의 기록은 그대로. */
+export function clearDeviceRecords(): void {
+  clearAllRecords();
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.removeItem(DEVICE_STASH_KEY);
+  } catch {
+    // ignore
+  }
+}
