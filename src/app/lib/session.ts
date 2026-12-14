@@ -3,12 +3,13 @@
 // 서버 라우트는 JWT 인증으로 전환됐지만(snattyApi.ts), 로그인 UI가 아직 없어
 // `snatty-dev-email`이 여전히 클라이언트 로컬 전용 identity 소스다.
 // 이 모듈이 그 identity가 바뀌는 모든 경로(로그아웃, 다른 계정 재로그인)를
-// 감지해 로컬에 남은 기록을 지우는 단일 진입점 역할을 한다 — 공유 기기에서
-// 이전 계정의 기록이 새 계정 화면에 노출되는 것을 막기 위함.
+// 감지해 화면의 기록을 내리는 단일 진입점 역할을 한다 — 공유 기기에서 이전 계정의
+// 기록이 다른 계정·게스트 화면에 노출되는 것을 막기 위함. 계정 기록은 지우지 않고
+// 이 기기의 계정별 보관 영역으로 옮긴다(2026-12-14 PO 결정 7, recordsStore 참고).
 // 로그인 UI 도입 이후에도 getCurrentIdentity()의 소스만 실제 세션 값으로 바꾸면
 // 무효화 정책(ensureIdentityConsistency/logout/loginAs)은 그대로 재사용 가능.
 
-import { clearAllRecords, invalidateRecordsCache } from "./recordsStore";
+import { clearAllRecords, invalidateRecordsCache, stashRecordsForAccount } from "./recordsStore";
 import { setAccessToken } from "./snattyApi";
 
 const DEV_EMAIL_KEY = "snatty-dev-email";
@@ -56,10 +57,23 @@ function writeLastIdentity(identity: string | null) {
   }
 }
 
-/** 로컬 기록 전부 삭제 — memoryCache와 localStorage 모두. 계정 전환/로그아웃의 유일한 진입점. */
+/** 현재 화면의 기록 삭제 — memoryCache와 localStorage 모두. */
 function purgeLocalData() {
   clearAllRecords(); // memoryCache=[] + localStorage 레코드 삭제
   invalidateRecordsCache(); // 다음 getRecords() 호출이 무조건 다시 읽도록 보장(빈 상태)
+}
+
+/**
+ * 계정의 기록을 화면에서 내린다(2026-12-14 PO 결정 7). 지우지 않고 이 기기의 계정별 보관
+ * 영역으로 옮겨, 같은 계정으로 다시 로그인하면 불러올 수 있게 한다. 게스트(로컬 전용
+ * 기본값)는 계정이 없으므로 그대로 지운다. 보관에 실패하면 유실을 막기 위해 화면에서도
+ * 지우지 않는다.
+ */
+function setAsideRecordsOf(account: string | null) {
+  if (account && account !== FALLBACK_IDENTITY) {
+    if (!stashRecordsForAccount(account)) return;
+  }
+  purgeLocalData();
 }
 
 /**
@@ -74,18 +88,17 @@ export function ensureIdentityConsistency(): void {
   const last = readLastIdentity();
 
   if (last !== null && last !== current) {
-    purgeLocalData();
+    setAsideRecordsOf(last);
   }
   writeLastIdentity(current);
 }
 
 /**
- * 명시적 로그아웃 — 로컬 기록·identity 마커·dev-email 오버라이드·인증 토큰을 모두 지운다.
- * 로그아웃 버튼 UI가 아직 없어도(로그인 UI 미구현), 로그아웃에 준하는 이벤트는
- * 항상 이 함수를 통해야 한다.
+ * 명시적 로그아웃 — 계정 기록을 이 기기의 계정별 보관 영역으로 옮기고(결정 7, 지우지 않음),
+ * identity 마커·로그인 이메일·인증 토큰을 지운다. 로그아웃에 준하는 이벤트는 항상 이 함수를 거친다.
  */
 export function logout(): void {
-  purgeLocalData();
+  setAsideRecordsOf(getSignedInEmail());
   writeLastIdentity(null);
   setAccessToken(null); // 메모리에 남아있을 수 있는 access token도 함께 무효화
   if (isBrowser()) {
