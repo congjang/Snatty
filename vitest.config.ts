@@ -7,7 +7,7 @@ import { defineConfig } from "vitest/config";
 // 오인해 파싱 에러를 낸다 — 둘 다 이 설정으로 막는다.
 export default defineConfig({
   test: {
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.mjs"],
     exclude: ["**/node_modules/**", "server/**", "**/._*"],
   },
 });

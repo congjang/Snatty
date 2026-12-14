@@ -6,7 +6,7 @@ import { twMerge } from "tailwind-merge";
 const cn = (...args: Parameters<typeof clsx>) => twMerge(clsx(...args));
 
 const labelXs =
-  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)] whitespace-nowrap";
+  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[var(--typographyLineHeightLabelXS,1.2)] text-[color:var(--colorElementBase3Default,#8f9099)] whitespace-nowrap";
 
 export type TimeItemDirection = "horizontal" | "vertical";
 

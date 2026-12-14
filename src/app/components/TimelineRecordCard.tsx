@@ -40,7 +40,7 @@ export function TimelineRecordCard({
       </div>
       <p
         className={cn(
-          "min-h-0 w-full flex-1 font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineS,24px)] font-[number:var(--typographyFontWeightHeadlineS,600)] leading-[1.3] [overflow-wrap:anywhere] line-clamp-[9]",
+          "min-h-0 w-full flex-1 font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineS,24px)] font-[number:var(--typographyFontWeightHeadlineS,600)] leading-[var(--typographyLineHeightHeadlineS,1.3)] [overflow-wrap:anywhere] line-clamp-[9]",
           isPlaceholder
             ? "text-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.2))]"
             : "text-[color:var(--colorElementBase1Default,#35363b)]"

@@ -11,6 +11,7 @@ import {
   SNATTY_APP_ROOT,
 } from "./tokenRoot.mjs";
 import { loadTokensFromExport } from "./loadTokens.mjs";
+import { textStylesToCssVars } from "./textStyleTokens.mjs";
 
 let PRIMITIVES_OUT = path.join(
   DESIGN_TOKENS_ROOT,
@@ -444,6 +445,16 @@ async function main() {
     const fsMap = buildFontSizeValueToKey(global);
     const fwMap = buildFontWeightValueToKey(global);
     const typoLines = typographyToCssVars(typoMobile, fsMap, fwMap, aliasTypo, global);
+    // 행간·자간: Figma 변수가 %를 지원하지 않아 텍스트 스타일에서 만든다 (CLAUDE.md §2-1 예외)
+    const textStylesPath = path.join(SNATTY_APP_ROOT, ".cache/figma/raw/textstyles.library.json");
+    let textStyleLines = [];
+    try {
+      const { textStyles } = JSON.parse(await readFile(textStylesPath, "utf8"));
+      textStyleLines = textStylesToCssVars(textStyles);
+    } catch (e) {
+      if (e?.code !== "ENOENT") throw e;
+      console.warn(`${textStylesPath} 없음 — 행간·자간 토큰을 만들지 않습니다 (Figma MCP 덤프로 동기화 필요).`);
+    }
     // Figma typography의 Tablet 모드 → 768px 이상에서 같은 변수 이름으로 덮어쓴다
     const tabletLines = typoTablet
       ? typographyToCssVars(typoTablet, fsMap, fwMap, aliasTypoTablet, global, typoMobile)
@@ -464,7 +475,7 @@ ${tabletLines.map((l) => "  " + l).join("\n")}
  * Snatty — Figma semantic (semantic.light + typography.mobile/tablet), global var 참조
  * 재생성: npm run tokens:build:semantic-css
  * 수동 수정 시 다음 토큰 재생성 때 덮어씌워집니다.
- * 소스: Figma 변수 (.cache/figma/raw/variables.local.*.json)
+ * 소스: Figma 변수 (.cache/figma/raw/variables.local.*.json), 행간·자간은 Figma 텍스트 스타일 (textstyles.library.json)
  */
 `;
 
@@ -477,7 +488,7 @@ ${gridLines.join("\n")}
 
   /* —— Typography (typography · mobile) —— */
 ${typoLines.join("\n")}
-}
+${textStyleLines.length ? `\n  /* —— Typography 행간·자간 (Figma 텍스트 스타일, % → 배수·em, 모바일·태블릿 공통) —— */\n${textStyleLines.join("\n")}\n` : ""}}
 ${tabletBlock}`;
 
     await writeFile(SEMANTIC_OUT, header + body, "utf8");

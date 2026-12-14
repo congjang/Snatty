@@ -3,7 +3,7 @@
  * Snatty — Figma semantic (semantic.light + typography.mobile/tablet), global var 참조
  * 재생성: npm run tokens:build:semantic-css
  * 수동 수정 시 다음 토큰 재생성 때 덮어씌워집니다.
- * 소스: Figma 변수 (.cache/figma/raw/variables.local.*.json)
+ * 소스: Figma 변수 (.cache/figma/raw/variables.local.*.json), 행간·자간은 Figma 텍스트 스타일 (textstyles.library.json)
  */
 :root {
   /* —— Color (semantic / light) —— */
@@ -190,6 +190,42 @@
   --typographyFontWeightTitleM: var(--fontWeightSemibold);
   --typographyFontWeightTitleS: var(--fontWeightSemibold);
   --typographyFontWeightTitleXS: var(--fontWeightSemibold);
+
+  /* —— Typography 행간·자간 (Figma 텍스트 스타일, % → 배수·em, 모바일·태블릿 공통) —— */
+  --typographyLineHeightBodyL: 1.6;
+  --typographyLetterSpacingBodyL: 0em;
+  --typographyLineHeightBodyM: 1.6;
+  --typographyLetterSpacingBodyM: 0em;
+  --typographyLineHeightBodyS: 1.6;
+  --typographyLetterSpacingBodyS: 0em;
+  --typographyLineHeightBodyXS: 1.6;
+  --typographyLetterSpacingBodyXS: 0em;
+  --typographyLineHeightCaptionM: 1.2;
+  --typographyLetterSpacingCaptionM: 0em;
+  --typographyLineHeightHeadlineL: 1.3;
+  --typographyLetterSpacingHeadlineL: 0em;
+  --typographyLineHeightHeadlineM: 1.3;
+  --typographyLetterSpacingHeadlineM: 0em;
+  --typographyLineHeightHeadlineS: 1.3;
+  --typographyLetterSpacingHeadlineS: 0em;
+  --typographyLineHeightHeadlineXS: 1.3;
+  --typographyLetterSpacingHeadlineXS: 0em;
+  --typographyLineHeightLabelL: 1.2;
+  --typographyLetterSpacingLabelL: 0em;
+  --typographyLineHeightLabelM: 1.2;
+  --typographyLetterSpacingLabelM: 0em;
+  --typographyLineHeightLabelS: 1.2;
+  --typographyLetterSpacingLabelS: 0em;
+  --typographyLineHeightLabelXS: 1.2;
+  --typographyLetterSpacingLabelXS: 0em;
+  --typographyLineHeightTitleL: 1.6;
+  --typographyLetterSpacingTitleL: 0em;
+  --typographyLineHeightTitleM: 1.6;
+  --typographyLetterSpacingTitleM: 0em;
+  --typographyLineHeightTitleS: 1.6;
+  --typographyLetterSpacingTitleS: 0em;
+  --typographyLineHeightTitleXS: 1.6;
+  --typographyLetterSpacingTitleXS: 0em;
 }
 
 /* —— Typography (typography · tablet) —— 768px 이상: AppFrame의 md(768px)에서 프레임이 744px로 넓어지는 시점 */

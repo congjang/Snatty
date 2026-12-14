@@ -72,6 +72,8 @@ node scripts/figma/build-semantic-css.mjs --out-dir /tmp/css-check
 ### 토큰(REST) 없이 동기화하기 (Claude + Figma MCP)
 `Snatty_TOKEN`이 없거나 REST 방식이 어렵다면, Claude Code에 "Figma 변수로 토큰 동기화해줘"라고 요청하면 됩니다. Claude가 Figma MCP로 **읽기만** 해서(`scripts/figma/mcp-export-snippet.js`) 내려받은 값을 `.cache/figma/raw/mcp-dump.json`에 저장하고, `node scripts/figma/import-mcp-dump.mjs && npm run tokens:figma:css`로 같은 결과를 만듭니다. Figma 파일은 수정하지 않습니다.
 
+행간·자간 토큰(`--typographyLineHeight*`, `--typographyLetterSpacing*`)은 Figma 변수가 아니라 **텍스트 스타일**의 %에서 만듭니다(Figma 변수는 %를 지원하지 않음). MCP 덤프에 `textStyles`가 함께 저장되고, `import-mcp-dump.mjs`가 `.cache/figma/raw/textstyles.library.json`으로 옮깁니다. REST 내보내기(`tokens:figma:export`)는 텍스트 스타일을 받지 않으므로, 이 파일이 없으면 행간·자간 토큰이 빠진 채 생성되고 `npm run tokens:check`가 실패합니다. 이때는 MCP 방식으로 동기화하세요.
+
 ### Snatty_TOKEN 만드는 법
 1. Figma 앱 → 왼쪽 위 프로필 → Settings → Security → Personal access tokens → Generate new token
 2. 권한: File content(읽기), Variables(읽기). 토큰은 만들 때 한 번만 보이므로 바로 복사

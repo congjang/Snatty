@@ -9,6 +9,7 @@ import path from 'node:path';
 import { SNATTY_APP_ROOT } from './tokenRoot.mjs';
 
 const RAW_DIR = path.join(SNATTY_APP_ROOT, '.cache/figma/raw');
+export const TEXT_STYLES_FILE = 'textstyles.library.json';
 
 function hexToColor(h) {
   const n = h.replace('#', '');
@@ -48,6 +49,18 @@ async function main() {
   const out = path.join(RAW_DIR, 'variables.local.library.json');
   await writeFile(out, JSON.stringify({ status: 200, error: false, meta }, null, 2) + '\n', 'utf8');
   console.log(`Wrote ${out} (collections ${dump.collections.length}, variables ${dump.variables.length})`);
+  if (Array.isArray(dump.textStyles)) {
+    const styles = dump.textStyles.map(([name, lhUnit, lhValue, lsUnit, lsValue]) => ({
+      name,
+      lineHeight: lhUnit === 'AUTO' ? { unit: 'AUTO' } : { unit: lhUnit, value: lhValue },
+      letterSpacing: { unit: lsUnit, value: lsValue },
+    }));
+    const tsOut = path.join(RAW_DIR, TEXT_STYLES_FILE);
+    await writeFile(tsOut, JSON.stringify({ textStyles: styles }, null, 2) + '\n', 'utf8');
+    console.log(`Wrote ${tsOut} (text styles ${styles.length})`);
+  } else {
+    console.warn('덤프에 textStyles가 없습니다. 행간·자간 토큰은 갱신되지 않습니다.');
+  }
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname;
