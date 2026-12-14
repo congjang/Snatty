@@ -178,6 +178,10 @@ npm run tokens:figma:export     # Figma에서 JSON 다운로드
 npm run tokens:figma:build      # JSON → CSS 변수 생성
 npm run tokens:figma:domains    # 색상·타이포그래피 서브셋 생성
 
+# 보안 점검
+npm run hooks:install   # 커밋 전 시크릿·금지 파일 검사 훅 켜기 (클론마다 한 번)
+npm run security:check  # 추적 중인 모든 파일 점검 (CI에서도 실행)
+
 # 서버 (server/ 디렉토리)
 npm run dev          # Fastify 서버 (포트 4000)
 npx prisma migrate dev   # DB 마이그레이션
