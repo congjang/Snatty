@@ -178,18 +178,18 @@
   --typographyFontWeightBodyS: var(--fontWeightMedium);
   --typographyFontWeightBodyXS: var(--fontWeightMedium);
   --typographyFontWeightCaptionM: var(--fontWeightRegular);
-  --typographyFontWeightHeadlineL: var(--fontWeightBold);
-  --typographyFontWeightHeadlineM: var(--fontWeightBold);
-  --typographyFontWeightHeadlineS: var(--fontWeightBold);
-  --typographyFontWeightHeadlineXS: var(--fontWeightBold);
-  --typographyFontWeightLabelL: var(--fontWeightBold);
+  --typographyFontWeightHeadlineL: var(--fontWeightSemibold);
+  --typographyFontWeightHeadlineM: var(--fontWeightSemibold);
+  --typographyFontWeightHeadlineS: var(--fontWeightSemibold);
+  --typographyFontWeightHeadlineXS: var(--fontWeightSemibold);
+  --typographyFontWeightLabelL: var(--fontWeightSemibold);
   --typographyFontWeightLabelM: var(--fontWeightMedium);
   --typographyFontWeightLabelS: var(--fontWeightMedium);
   --typographyFontWeightLabelXS: var(--fontWeightMedium);
-  --typographyFontWeightTitleL: var(--fontWeightBold);
-  --typographyFontWeightTitleM: var(--fontWeightBold);
-  --typographyFontWeightTitleS: var(--fontWeightBold);
-  --typographyFontWeightTitleXS: var(--fontWeightBold);
+  --typographyFontWeightTitleL: var(--fontWeightSemibold);
+  --typographyFontWeightTitleM: var(--fontWeightSemibold);
+  --typographyFontWeightTitleS: var(--fontWeightSemibold);
+  --typographyFontWeightTitleXS: var(--fontWeightSemibold);
 }
 
 /* —— Typography (typography · tablet) —— 768px 이상: AppFrame의 md(768px)에서 프레임이 744px로 넓어지는 시점 */
