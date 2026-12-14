@@ -19,6 +19,14 @@ const hex = (c) => {
   const ch = (x) => Math.floor(x * 255 + 1e-6).toString(16).padStart(2, '0');
   return '#' + ch(c.r) + ch(c.g) + ch(c.b) + (c.a < 1 ? ch(c.a) : '');
 };
+// 행간·자간은 Figma 변수가 %를 지원하지 않아 텍스트 스타일에서 읽는다 (textStyleTokens.mjs)
+const textStyles = (await figma.getLocalTextStylesAsync()).map((s) => [
+  s.name,
+  s.lineHeight.unit,
+  s.lineHeight.unit === 'AUTO' ? null : s.lineHeight.value,
+  s.letterSpacing.unit,
+  s.letterSpacing.value,
+]);
 return {
   collections: keep.map((c) => ({
     name: c.name,
@@ -39,4 +47,6 @@ return {
       }),
     ];
   }),
+  // [스타일 이름, 행간 단위, 행간 값, 자간 단위, 자간 값]
+  textStyles,
 };

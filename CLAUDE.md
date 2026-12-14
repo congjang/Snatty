@@ -23,6 +23,7 @@
 - Tailwind에서 CSS 변수 사용 시 `bg-[color:var(--token)]` 형식 사용 (타입 힌트 포함)
 - **토큰 이름 규칙(2026-11-05):** Figma 변수 이름의 `/`는 카멜케이스로만 바꿔서 CSS 변수명으로 쓴다 (`Color/button container/primary/default` → `--colorButtonContainerPrimaryDefault`, `Grid/padding/S` → `--gridPaddingS`). 하이픈(`-`)으로 이은 토큰 이름은 쓰지 않는다. (`globals.css`의 Tailwind 테마 변수 `--color-background`, `--font-sans` 등은 Figma 토큰이 아니라 Tailwind 규칙이라 예외)
 - **토큰의 기준은 Figma 변수(2026-11-05):** 토큰 CSS(`design-tokens/*.css`)는 Figma의 `global`·`semantic`·`typography` 변수에서만 만든다. 코드에서 Figma에 없는 토큰 이름을 만들어 쓰지 않는다. 새 토큰이 필요하면 **Figma에 변수를 먼저 추가**(사용자 확인 후)한 뒤 `npm run tokens:figma:sync`(또는 Claude에게 동기화 요청)로 CSS를 갱신한다. 정의되지 않은 토큰 사용은 `npm run tokens:check`로 점검한다.
+- **예외 — 행간·자간(2026-12-15 결정):** Figma 변수는 행간·자간에 %를 지원하지 않으므로, 이 두 값만 Figma **텍스트 스타일**의 %에서 만든다. 행간 %는 단위 없는 배수(`--typographyLineHeightBodyM: 1.6`), 자간 %는 em(`--typographyLetterSpacingBodyM: 0em`)으로 생성된다(`scripts/figma/textStyleTokens.mjs`). 코드에서는 `leading-[var(--typographyLineHeightLabelM,1.2)]`처럼 크기 토큰과 같은 스타일 이름의 토큰을 쓴다. 네이티브(React Native)는 행간·자간을 pt로만 받으므로 `글자 크기 × 배수`로 계산해 쓴다
 
 ```tsx
 // Good

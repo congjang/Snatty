@@ -203,7 +203,7 @@ export function TopNavBar({
             >
               {headline}
             </p>
-            <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)] leading-[1.2] text-[color:var(--colorElementBase2Default)]">
+            <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)] leading-[var(--typographyLineHeightLabelS,1.2)] text-[color:var(--colorElementBase2Default)]">
               {date}
             </p>
           </div>
@@ -231,7 +231,7 @@ export function TopNavBar({
               <p className="font-[family-name:var(--typographyFontFamily)] text-[20px] font-bold leading-[1.3] text-[color:var(--colorElementBase1Default)]">
                 {headline}
               </p>
-              <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.2] text-[color:var(--colorElementBase2Default)]">
+              <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[var(--typographyLineHeightLabelXS,1.2)] text-[color:var(--colorElementBase2Default)]">
                 {date}
               </p>
             </div>
@@ -265,7 +265,7 @@ export function TopNavBar({
               <button
                 type="button"
                 onClick={onSubActionClick}
-                className="cursor-pointer font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[1.2] text-[color:var(--colorElementOnContainerPrimaryDefault)] hover:cursor-pointer"
+                className="cursor-pointer font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[var(--typographyLineHeightLabelM,1.2)] text-[color:var(--colorElementOnContainerPrimaryDefault)] hover:cursor-pointer"
               >
                 {subActionLabel}
               </button>

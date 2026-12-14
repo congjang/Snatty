@@ -40,10 +40,10 @@ const baseClasses =
 
 // Figma MCP frame: XL=56, L=48, M=40, S=32
 const sizeClasses: Record<ButtonSize, string> = {
-  XL: "h-[56px] text-[length:var(--typographyFontSizeLabelL,18px)] leading-[1.2]",
-  L: "h-[48px] text-[length:var(--typographyFontSizeLabelM,16px)] leading-[1.2]",
-  M: "h-[40px] text-[length:var(--typographyFontSizeLabelM,16px)] leading-[1.2]",
-  S: "h-[32px] text-[length:var(--typographyFontSizeLabelS,14px)] leading-[1.2]",
+  XL: "h-[56px] text-[length:var(--typographyFontSizeLabelL,18px)] leading-[var(--typographyLineHeightLabelL,1.2)]",
+  L: "h-[48px] text-[length:var(--typographyFontSizeLabelM,16px)] leading-[var(--typographyLineHeightLabelM,1.2)]",
+  M: "h-[40px] text-[length:var(--typographyFontSizeLabelM,16px)] leading-[var(--typographyLineHeightLabelM,1.2)]",
+  S: "h-[32px] text-[length:var(--typographyFontSizeLabelS,14px)] leading-[var(--typographyLineHeightLabelS,1.2)]",
 };
 
 // 글자 크기와 같은 Label 타이포그래피 토큰의 굵기를 쓴다 (XL=Label L, L·M=Label M, S=Label S)

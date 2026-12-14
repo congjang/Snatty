@@ -84,7 +84,7 @@ export function TopNavBarWeatherInfo({
         data-name="info"
       >
         {detailOnly ? (
-          <p className="text-right text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.2] text-[color:var(--colorElementBase3Default,#8e9099)]">
+          <p className="text-right text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[var(--typographyLineHeightLabelXS,1.2)] text-[color:var(--colorElementBase3Default,#8e9099)]">
             {detailLine}
           </p>
         ) : (
@@ -97,7 +97,7 @@ export function TopNavBarWeatherInfo({
                 {locationParts.map((part, i) => (
                   <span
                     key={`${part}-${i}`}
-                    className="whitespace-nowrap text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.2] text-[color:var(--colorElementBase3Default,#8e9099)]"
+                    className="whitespace-nowrap text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[var(--typographyLineHeightLabelXS,1.2)] text-[color:var(--colorElementBase3Default,#8e9099)]"
                   >
                     {part}
                   </span>
@@ -113,7 +113,7 @@ export function TopNavBarWeatherInfo({
               </div>
             )}
             {hasDetail && (
-              <p className="max-w-full text-right text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.3] text-[color:var(--colorElementBase3Default,#8e9099)] [word-break:keep-all]">
+              <p className="max-w-full text-right text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[var(--typographyLineHeightLabelXS,1.2)] text-[color:var(--colorElementBase3Default,#8e9099)] [word-break:keep-all]">
                 {detailLine}
               </p>
             )}

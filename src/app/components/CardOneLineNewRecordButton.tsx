@@ -56,7 +56,7 @@ export function CardOneLineNewRecordButton({
           "flex h-[var(--gridHeightM,48px)] w-full shrink-0 items-center justify-center gap-[var(--gridGapM,8px)]",
           "rounded-[var(--gridRadiusL,12px)] px-[var(--gridPaddingS,8px)] py-0",
           "bg-[color:var(--colorButtonContainerHighlightDefault,rgba(255,255,255,0.1))]",
-          "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[1.2]",
+          "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[var(--typographyLineHeightLabelM,1.2)]",
           "text-[color:var(--colorElementOnContainerSecondaryDefault,#26272a)]",
           "cursor-pointer transition-colors hover:bg-[color:var(--colorBackgroundBase3Default,#e8e9eb)]",
           "disabled:cursor-not-allowed disabled:opacity-50"

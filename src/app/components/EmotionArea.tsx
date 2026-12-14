@@ -38,14 +38,14 @@ export function EmotionArea({ emotion, onChange, className }: EmotionAreaProps) 
             className="size-12 shrink-0 rounded-full border-2 border-dashed border-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.3))]"
           />
         )}
-        <p className="truncate font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)] leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)]">
+        <p className="truncate font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)] leading-[var(--typographyLineHeightLabelS,1.2)] text-[color:var(--colorElementBase3Default,#8f9099)]">
           {hasEmotion ? keyword : "지금 기분을 골라 보세요"}
         </p>
       </div>
       <button
         type="button"
         onClick={onChange}
-        className="flex h-6 shrink-0 cursor-pointer items-center justify-center rounded-[14px] bg-[color:var(--colorButtonContainerSecondaryDefault,#3f4046)] px-[var(--gridPaddingM,8px)] font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.2] text-[color:var(--colorElementHighlightDefault,#ffffff)] transition-colors hover:bg-[color:var(--colorButtonContainerSecondaryHover,#656669)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--colorOutlinePrimaryDefault,#03584d)]"
+        className="flex h-6 shrink-0 cursor-pointer items-center justify-center rounded-[14px] bg-[color:var(--colorButtonContainerSecondaryDefault,#3f4046)] px-[var(--gridPaddingM,8px)] font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[var(--typographyLineHeightLabelXS,1.2)] text-[color:var(--colorElementHighlightDefault,#ffffff)] transition-colors hover:bg-[color:var(--colorButtonContainerSecondaryHover,#656669)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--colorOutlinePrimaryDefault,#03584d)]"
       >
         {hasEmotion ? "바꾸기" : "고르기"}
       </button>

@@ -111,7 +111,7 @@ export function CardOneLineWithIcon({
       data-name="card_1line_with icon"
     >
       <p
-        className="shrink-0 whitespace-nowrap font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[1.2] text-[color:var(--colorElementBase2Default,#5e6068)]"
+        className="shrink-0 whitespace-nowrap font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[var(--typographyLineHeightLabelM,1.2)] text-[color:var(--colorElementBase2Default,#5e6068)]"
       >
         {label}
       </p>
@@ -168,7 +168,7 @@ export function CardOneLineHor({
       )}
       data-name="card_1line_hor"
     >
-      <p className="relative shrink-0 overflow-hidden text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[1.2] text-ellipsis">
+      <p className="relative shrink-0 overflow-hidden text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] leading-[var(--typographyLineHeightLabelM,1.2)] text-ellipsis">
         {label}
       </p>
       <div className="flex shrink-0 items-center gap-[2px] text-[18px] font-semibold leading-[1.6]">
