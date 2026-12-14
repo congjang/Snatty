@@ -10,13 +10,13 @@ import { WeatherNavIcon } from "./WeatherNavIcon";
 const cn = (...args: Parameters<typeof clsx>) => twMerge(clsx(...args));
 
 const labelXs =
-  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-semibold leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)] whitespace-nowrap";
+  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)] whitespace-nowrap";
 
 const labelS =
-  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-semibold leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)] whitespace-nowrap";
+  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)] leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)] whitespace-nowrap";
 
 const captionM =
-  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeCaptionM,10px)] font-normal leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)]";
+  "font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeCaptionM,10px)] font-[number:var(--typographyFontWeightCaptionM,400)] leading-[1.2] text-[color:var(--colorElementBase3Default,#8f9099)]";
 
 const PIN_ICON_SRC = `/icons/functional/${encodeURIComponent(FUNCTIONAL_ICON_FILE_NAMES["Pin drop"])}`;
 

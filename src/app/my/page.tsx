@@ -20,10 +20,10 @@ export default function MyPage() {
             <div className="mb-4 flex items-center gap-3">
               <div className="h-12 w-12 rounded-full bg-red-300" />
               <div>
-                <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineXS,20px)] font-bold text-[var(--colorElementBase1Default,#35363b)]">
+                <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeHeadlineXS,20px)] font-[number:var(--typographyFontWeightHeadlineXS,600)] text-[var(--colorElementBase1Default,#35363b)]">
                   협업이
                 </p>
-                <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeCaptionM,10px)] text-[var(--colorElementBase2Default,#5e6068)]">
+                <p className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeCaptionM,10px)] font-[number:var(--typographyFontWeightCaptionM,400)] text-[var(--colorElementBase2Default,#5e6068)]">
                   figmastudy@mail.com
                 </p>
               </div>
@@ -40,7 +40,7 @@ export default function MyPage() {
 
           {/* 설정 리스트 — List 컴포넌트로 대체 가능하지만, 아직 전용 구조 없으므로 red 컨테이너로 표시 */}
           <Card className="bg-red-200">
-            <div className="space-y-2 text-[length:var(--typographyFontSizeLabelM,16px)] font-semibold text-[var(--colorElementBase1Default,#35363b)]">
+            <div className="space-y-2 text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] text-[var(--colorElementBase1Default,#35363b)]">
               <div>나의 활동</div>
               <div>기록하기 설정</div>
               <div>목표 설정</div>
@@ -50,7 +50,7 @@ export default function MyPage() {
           </Card>
 
           <Card className="bg-red-200">
-            <div className="space-y-2 text-[length:var(--typographyFontSizeLabelM,16px)] font-semibold text-[var(--colorElementBase3Default,#8f9099)]">
+            <div className="space-y-2 text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)] text-[var(--colorElementBase3Default,#8f9099)]">
               <div>앱 설정</div>
               <div>문의하기</div>
               <div>정보 수정 제안</div>

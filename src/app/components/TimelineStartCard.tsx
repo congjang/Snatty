@@ -42,7 +42,7 @@ export function TimelineStartCard({
         </div>
       ) : null}
       <div
-        className="flex max-w-full flex-col items-center text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-semibold leading-[1.2] text-[color:var(--colorElementBase1Default,#35363b)] whitespace-nowrap"
+        className="flex max-w-full flex-col items-center text-center font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)] leading-[1.2] text-[color:var(--colorElementBase1Default,#35363b)] whitespace-nowrap"
         data-name="label"
       >
         {/* 사용자가 직접 입력하는 이름은 길 수 있어 원 안에서 말줄임 처리 */}

@@ -104,7 +104,7 @@ export function CalendarDay({
         className={cn(
           "flex flex-1 flex-col justify-center text-center leading-[1.2] min-h-0 min-w-full",
           "[font-family:var(--typographyFontFamily,Pretendard)]",
-          "text-[length:var(--typographyFontSizeLabelM,16px)] font-semibold",
+          "text-[length:var(--typographyFontSizeLabelM,16px)] font-[number:var(--typographyFontWeightLabelM,500)]",
           state === "enable" && !isSelected && !inRange && !isOutsideMonth &&
             "text-[color:var(--colorElementBase2Default,#5e6068)]",
           state === "today" && !isSelected && !inRange &&

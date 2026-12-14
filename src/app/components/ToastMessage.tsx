@@ -63,19 +63,19 @@ export function ToastMessage({
       data-name="toast-message"
     >
       {variant === "labelOnly" && (
-        <p className="min-w-0 flex-1 text-center text-[length:var(--typographyFontSizeLabelS,14px)] font-semibold">
+        <p className="min-w-0 flex-1 text-center text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)]">
           {label}
         </p>
       )}
       {isLabelAction && (
         <>
-          <p className="min-w-0 flex-1 text-[length:var(--typographyFontSizeLabelS,14px)] font-semibold">
+          <p className="min-w-0 flex-1 text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)]">
             {label}
           </p>
           <button
             type="button"
             onClick={onAction}
-            className="flex shrink-0 cursor-pointer items-center gap-1 px-4 py-0 text-[length:var(--typographyFontSizeLabelXS,12px)] font-semibold text-[color:var(--colorElementOnContainerHighlightDefault,#fafafa)] hover:opacity-90 active:opacity-80"
+            className="flex shrink-0 cursor-pointer items-center gap-1 px-4 py-0 text-[length:var(--typographyFontSizeLabelXS,12px)] font-[number:var(--typographyFontWeightLabelXS,500)] text-[color:var(--colorElementOnContainerHighlightDefault,#fafafa)] hover:opacity-90 active:opacity-80"
             aria-label={action}
           >
             <span className="whitespace-nowrap">{action}</span>

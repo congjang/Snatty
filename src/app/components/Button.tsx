@@ -46,12 +46,12 @@ const sizeClasses: Record<ButtonSize, string> = {
   S: "h-[32px] text-[length:var(--typographyFontSizeLabelS,14px)] leading-[1.2]",
 };
 
-// Figma: XL Bold(700), L/M SemiBold(600), S SemiBold
+// 글자 크기와 같은 Label 타이포그래피 토큰의 굵기를 쓴다 (XL=Label L, L·M=Label M, S=Label S)
 const labelWeightClasses: Record<ButtonSize, string> = {
-  XL: "font-bold",
-  L: "font-semibold",
-  M: "font-semibold",
-  S: "font-semibold",
+  XL: "font-[number:var(--typographyFontWeightLabelL,600)]",
+  L: "font-[number:var(--typographyFontWeightLabelM,500)]",
+  M: "font-[number:var(--typographyFontWeightLabelM,500)]",
+  S: "font-[number:var(--typographyFontWeightLabelS,500)]",
 };
 
 // Figma: L=20px, XL=24px; M/S=20,16
