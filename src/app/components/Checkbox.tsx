@@ -50,14 +50,15 @@ export function Checkbox({
   const handlePointerUp = clearPressed;
   const handlePointerLeave = clearPressed;
 
+  const onChange = rest.onChange;
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLInputElement>) => {
       e.preventDefault();
       if (disabled) return;
       const next = !currentChecked;
-      rest.onChange?.({ target: { ...e.target, checked: next } } as ChangeEvent<HTMLInputElement>);
+      onChange?.({ target: { ...e.target, checked: next } } as ChangeEvent<HTMLInputElement>);
     },
-    [disabled, currentChecked, rest.onChange]
+    [disabled, currentChecked, onChange]
   );
 
   const inputProps = isControlled
