@@ -104,6 +104,7 @@ export function logout(): void {
 export function loginAs(email: string): void {
   const trimmed = email.trim();
   if (!trimmed) return;
+  const last = readLastIdentity();
   if (isBrowser()) {
     try {
       window.localStorage.setItem(DEV_EMAIL_KEY, trimmed);
@@ -111,5 +112,25 @@ export function loginAs(email: string): void {
       // ignore
     }
   }
+  // 계정 정책 ③(docs/PROGRESS_CHECKLIST.md § 계정 정책, 2026-08-14 승인): 게스트로 쌓은 기록은
+  // 가입·첫 로그인 시 1건도 지우지 않고 서버 계정으로 이관한다. 이전 identity가 게스트
+  // (마커 없음 또는 로컬 전용 기본값)였다면 "계정 전환"이 아니므로 지우지 않고 마커만 옮긴다 —
+  // 남은 미동기화 기록은 호출부가 syncPendingRecords()로 올린다.
+  // 다른 실계정에서 넘어온 경우에만 기존 무효화 정책(ensureIdentityConsistency)을 그대로 적용.
+  if (last === null || last === FALLBACK_IDENTITY) {
+    writeLastIdentity(getCurrentIdentity());
+    return;
+  }
   ensureIdentityConsistency();
+}
+
+/** 로그인한 계정 이메일. 게스트(로그인 기록 없음)면 null. */
+export function getSignedInEmail(): string | null {
+  if (!isBrowser()) return null;
+  try {
+    const stored = window.localStorage.getItem(DEV_EMAIL_KEY)?.trim();
+    return stored ? stored : null;
+  } catch {
+    return null;
+  }
 }
