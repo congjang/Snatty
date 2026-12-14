@@ -19,6 +19,8 @@ import {
   verifyAccessToken,
   generateRefreshToken,
   hashRefreshToken,
+  signSocialLinkToken,
+  verifySocialLinkToken,
   REFRESH_TOKEN_TTL_MS,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_PATH,
@@ -81,13 +83,24 @@ const entryIdParamSchema = z.object({
   id: z.string().min(1),
 });
 
+/** 이메일은 앞뒤 공백을 지우고 소문자로 맞춘다 — 소셜 로그인 이메일과 같은 기준으로 비교하기 위해. */
+const emailSchema = z.string().trim().toLowerCase().pipe(z.string().email());
+
+/** 가입 필수 동의(만 14세 이상·이용약관·개인정보 수집·이용). 셋 다 true여야 계정을 만든다. */
+const signupConsentSchema = z.object({
+  age14: z.literal(true),
+  terms: z.literal(true),
+  privacy: z.literal(true),
+});
+
 const authSignupSchema = z.object({
-  email: z.string().email(),
+  email: emailSchema,
   password: z.string().min(8).max(200),
+  consent: signupConsentSchema,
 });
 
 const authLoginSchema = z.object({
-  email: z.string().email(),
+  email: emailSchema,
   password: z.string().min(1).max(200),
 });
 
@@ -95,6 +108,12 @@ const authLoginSchema = z.object({
 const authSocialSchema = z.object({
   provider: z.enum(["apple", "google"]),
   identityToken: z.string().min(1),
+  /** 처음 가입하는 경우에만 필요. 없으면 계정을 만들지 않고 consent_required로 응답. */
+  consent: signupConsentSchema.optional(),
+});
+
+const authSocialLinkSchema = z.object({
+  linkToken: z.string().min(1),
 });
 
 /** 네이티브 클라이언트는 쿠키 저장소가 없어 바디로 refresh token을 실어 보낼 수 있음. */
@@ -272,21 +291,18 @@ export async function buildApp(deps?: {
     }
     const { email, password } = parsed.data;
 
-    // 기존 X-Dev-Email placeholder User(비밀번호 없음)와 email이 같으면 그 계정을
-    // "claim"해 비밀번호만 채운다 — docs/data-migration.md의 별도 재소유 절차 없이도
-    // 개발 중 쌓인 JournalEntry가 자연스럽게 실사용자 계정으로 연결됨.
+    // 같은 이메일의 계정이 이미 있으면 어떤 경우든 409 — 비밀번호가 없는 계정(Apple·Google로만
+    // 가입했거나 AUTH 이전 placeholder)에 비밀번호를 붙여 주면, 이메일 인증 없이 남의 계정을
+    // 가져갈 수 있게 되기 때문(2026-12-14 보안 결정). 응답은 기존 409와 같아 새로 드러나는 정보는 없다.
     const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing?.passwordHash) {
+    if (existing) {
       return reply.code(409).send({ error: "이미 가입된 이메일입니다" });
     }
 
     const passwordHash = await hashPassword(password);
-    const user = existing
-      ? await prisma.user.update({
-          where: { id: existing.id },
-          data: { passwordHash },
-        })
-      : await prisma.user.create({ data: { email, passwordHash } });
+    const user = await prisma.user.create({
+      data: { email, passwordHash, termsAgreedAt: new Date() },
+    });
 
     const { accessToken, refreshToken, expiresAt } = await issueTokens(
       user.id,
@@ -397,25 +413,36 @@ export async function buildApp(deps?: {
     return { ok: true as const };
   });
 
-  // Apple/Google 소셜 로그인 — docs/PROGRESS_CHECKLIST.md § 소셜 로그인 UX 흐름(설계)의
-  // 서버 구현. 클라이언트가 provider SDK로 받은 identityToken(JWT)을 그대로 넘기면,
-  // 서버가 provider의 JWKS 공개키로 서명·aud·iss를 검증해 email을 신뢰할 수 있는
-  // 값으로 확정한다 — 클라이언트가 보낸 email 필드를 별도로 받지 않는 이유가 이것
-  // (검증 없이 임의 email을 자처할 수 있으면 계정 탈취 벡터가 된다).
+  async function sendSession(
+    reply: FastifyReply,
+    user: { id: string; email: string },
+  ) {
+    const { accessToken, refreshToken, expiresAt } = await issueTokens(user.id);
+    setRefreshCookie(reply, refreshToken, expiresAt);
+    return {
+      user: { id: user.id, email: user.email },
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  // Apple/Google 소셜 로그인. 클라이언트가 provider SDK로 받은 identityToken(JWT)을 넘기면
+  // 서버가 provider JWKS 공개키로 서명·aud·iss를 검증한다(클라이언트가 보낸 email은 믿지 않음).
   //
-  // signup의 "claim" 패턴과 동일하게, 이미 같은 email의 User가 있으면(비밀번호
-  // 로그인으로 가입했든, X-Dev-Email placeholder든) 그 계정에 그대로 로그인시키고
-  // 없으면 passwordHash 없이 새로 만든다 — 이 계정은 소셜 로그인 전용이 되며
-  // User.passwordHash가 nullable이라 스키마 변경 없이 그대로 지원된다.
-  //
-  // 클라이언트 쪽 로그인 화면/버튼은 아직 없음 — 이 라우트는 서버 구현만 완료된
-  // 상태(SYNC-LIVE 참고).
+  // 계정 결정 순서(2026-12-14 PO 결정·보안 결정):
+  // 1. (provider, sub)로 이미 연결된 계정이 있으면 그 계정으로 로그인.
+  // 2. provider가 확인한 이메일(email_verified)이 아니면 거절 — 확인 안 된 이메일로는 계정을 찾거나 만들지 않음.
+  // 3. 같은 이메일 계정이 있으면 자동 연결하지 않고 409 link_required + 10분짜리 linkToken.
+  //    사용자가 기존 계정으로 로그인해 본인 확인을 마친 뒤 /v1/auth/social/link로 연결한다.
+  //    예외: 로그인 방법이 하나도 없는 계정(이 변경 전에 소셜로 만든 계정 등)은 연결 정보가
+  //    없을 뿐 그 이메일 소유자의 계정이므로, 확인된 이메일이면 이 로그인 방법을 기록하고 로그인.
+  // 4. 새 사용자면 필수 동의(consent)를 받은 뒤에만 계정을 만든다. 없으면 403 consent_required.
   app.post("/v1/auth/social", async (req, reply) => {
     const parsed = authSocialSchema.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: parsed.error.flatten() });
     }
-    const { provider, identityToken } = parsed.data;
+    const { provider, identityToken, consent } = parsed.data;
 
     let identity;
     try {
@@ -431,22 +458,104 @@ export async function buildApp(deps?: {
       throw err;
     }
 
-    const existing = await prisma.user.findUnique({
-      where: { email: identity.email },
+    const linked = await prisma.socialAccount.findUnique({
+      where: { provider_subject: { provider, subject: identity.subject } },
     });
-    const user =
-      existing ?? (await prisma.user.create({ data: { email: identity.email } }));
+    if (linked) {
+      const user = await prisma.user.findUnique({ where: { id: linked.userId } });
+      if (!user) {
+        return reply.code(401).send({ error: "유효하지 않은 로그인 정보입니다" });
+      }
+      return sendSession(reply, user);
+    }
 
-    const { accessToken, refreshToken, expiresAt } = await issueTokens(
-      user.id,
-    );
-    setRefreshCookie(reply, refreshToken, expiresAt);
-    return {
-      user: { id: user.id, email: user.email },
-      accessToken,
-      refreshToken,
-    };
+    if (!identity.email || !identity.emailVerified) {
+      return reply.code(401).send({ error: "email_not_verified" });
+    }
+    const email = identity.email;
+
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      const methods = await prisma.socialAccount.findMany({
+        where: { userId: existing.id },
+      });
+      if (!existing.passwordHash && methods.length === 0) {
+        await prisma.socialAccount.create({
+          data: { userId: existing.id, provider, subject: identity.subject },
+        });
+        return sendSession(reply, existing);
+      }
+      // provider가 이 이메일의 소유를 확인했으므로, 어떤 방법으로 가입했는지 알려줘도
+      // 제3자에게 새로 드러나는 정보는 없다(본인 확인 화면 안내용).
+      return reply.code(409).send({
+        error: "link_required",
+        email,
+        methods: [
+          ...(existing.passwordHash ? ["password"] : []),
+          ...methods.map((m) => m.provider),
+        ],
+        linkToken: signSocialLinkToken({ provider, subject: identity.subject, email }),
+      });
+    }
+
+    if (!consent) {
+      return reply.code(403).send({ error: "consent_required" });
+    }
+    const user = await prisma.user.create({
+      data: {
+        email,
+        termsAgreedAt: new Date(),
+        socialAccounts: { create: { provider, subject: identity.subject } },
+      },
+    });
+    return sendSession(reply, user);
   });
+
+  // 같은 이메일 계정에 소셜 로그인 연결 — 기존 계정으로 로그인한 상태(access token)에서만.
+  // linkToken의 이메일이 로그인한 계정의 이메일과 같아야 하고, 다른 계정에 이미 연결된
+  // 소셜 계정이나 같은 provider의 두 번째 계정은 연결하지 않는다.
+  app.post(
+    "/v1/auth/social/link",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+    },
+    async (req, reply) => {
+      const parsed = authSocialLinkSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: parsed.error.flatten() });
+      }
+      const claims = verifySocialLinkToken(parsed.data.linkToken);
+      if (!claims) {
+        return reply.code(401).send({ error: "invalid_link_token" });
+      }
+      const user = await prisma.user.findUnique({ where: { id: req.userId } });
+      if (!user || user.email !== claims.email) {
+        return reply.code(403).send({ error: "link_email_mismatch" });
+      }
+
+      const already = await prisma.socialAccount.findUnique({
+        where: {
+          provider_subject: { provider: claims.provider, subject: claims.subject },
+        },
+      });
+      if (already) {
+        if (already.userId === user.id) return { ok: true as const };
+        return reply.code(409).send({ error: "social_account_in_use" });
+      }
+      const sameProvider = await prisma.socialAccount.findMany({
+        where: { userId: user.id, provider: claims.provider },
+      });
+      if (sameProvider.length > 0) {
+        return reply.code(409).send({ error: "provider_already_linked" });
+      }
+
+      await prisma.socialAccount.create({
+        data: { userId: user.id, provider: claims.provider, subject: claims.subject },
+      });
+      return { ok: true as const };
+    },
+  );
   // ─────────────────────────────────────────────────────────────────────────
 
   app.post(

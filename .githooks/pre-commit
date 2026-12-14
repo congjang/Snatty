@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 전에 금지 파일·시크릿 형식을 검사한다.
+# 켜는 법(한 번만): git config core.hooksPath .githooks
+exec node scripts/security/check-secrets.mjs --staged

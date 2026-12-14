@@ -1,7 +1,27 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import pino from "pino";
 import { buildApp, REQUEST_LOG_REDACT } from "./app.js";
+import type { SocialIdentity, SocialProvider } from "./socialAuth.js";
+
+// provider JWKS 없이 계정 연결 규칙을 검증하기 위해, 테스트가 정한 신원을 돌려주도록
+// 바꿀 수 있게 한다. 값이 없으면 실제 검증 로직을 그대로 쓴다(형식 오류·설정 누락 테스트용).
+const socialStub = vi.hoisted(() => ({
+  identity: null as null | ((provider: SocialProvider, token: string) => SocialIdentity),
+}));
+vi.mock("./socialAuth.js", async (importActual) => {
+  const actual = await importActual<typeof import("./socialAuth.js")>();
+  return {
+    ...actual,
+    verifySocialIdentityToken: async (provider: SocialProvider, token: string) =>
+      socialStub.identity
+        ? socialStub.identity(provider, token)
+        : actual.verifySocialIdentityToken(provider, token),
+  };
+});
+
+/** 가입 필수 동의(만 14세 이상·이용약관·개인정보) */
+const CONSENT = { age14: true, terms: true, privacy: true } as const;
 
 // 모든 describe가 JWT 발급·검증을 거치므로(수동 로그인 플로우 포함) 파일 전체에 한 번만 설정.
 process.env.JWT_SECRET = "test-only-secret-do-not-use-in-prod";
@@ -17,8 +37,16 @@ function createFakePrisma() {
     id: string;
     email: string;
     passwordHash: string | null;
+    termsAgreedAt?: Date | null;
     createdAt: Date;
     updatedAt: Date;
+  };
+  type FakeSocialAccount = {
+    id: string;
+    userId: string;
+    provider: string;
+    subject: string;
+    createdAt: Date;
   };
   type FakeEntry = {
     id: string;
@@ -46,6 +74,7 @@ function createFakePrisma() {
   const entriesById = new Map<string, FakeEntry>();
   const refreshTokensById = new Map<string, FakeRefreshToken>();
   const refreshTokensByHash = new Map<string, FakeRefreshToken>();
+  const socialAccounts: FakeSocialAccount[] = [];
   let seq = 0;
   const nextId = (prefix: string) => `${prefix}_${++seq}`;
 
@@ -56,17 +85,33 @@ function createFakePrisma() {
         if (where.id) return usersById.get(where.id) ?? null;
         return null;
       },
-      async create({ data }: { data: { email: string; passwordHash: string } }) {
+      async create({
+        data,
+      }: {
+        data: {
+          email: string;
+          passwordHash?: string;
+          termsAgreedAt?: Date;
+          socialAccounts?: { create: { provider: string; subject: string } };
+        };
+      }) {
+        if (usersByEmail.has(data.email)) throw new Error("unique email");
         const now = new Date();
         const user: FakeUser = {
           id: nextId("user"),
           email: data.email,
-          passwordHash: data.passwordHash,
+          passwordHash: data.passwordHash ?? null,
+          termsAgreedAt: data.termsAgreedAt ?? null,
           createdAt: now,
           updatedAt: now,
         };
         usersByEmail.set(user.email, user);
         usersById.set(user.id, user);
+        if (data.socialAccounts) {
+          await prisma.socialAccount.create({
+            data: { userId: user.id, ...data.socialAccounts.create },
+          });
+        }
         return user;
       },
       async update({ where, data }: { where: { id: string }; data: Partial<FakeUser> }) {
@@ -74,6 +119,34 @@ function createFakePrisma() {
         if (!user) throw new Error(`no user ${where.id}`);
         Object.assign(user, data, { updatedAt: new Date() });
         return user;
+      },
+    },
+    socialAccount: {
+      async findUnique({
+        where,
+      }: {
+        where: { provider_subject: { provider: string; subject: string } };
+      }) {
+        const { provider, subject } = where.provider_subject;
+        return socialAccounts.find((a) => a.provider === provider && a.subject === subject) ?? null;
+      },
+      async findMany({ where }: { where: { userId: string; provider?: string } }) {
+        return socialAccounts.filter(
+          (a) =>
+            a.userId === where.userId &&
+            (where.provider === undefined || a.provider === where.provider),
+        );
+      },
+      async create({ data }: { data: { userId: string; provider: string; subject: string } }) {
+        if (socialAccounts.some((a) => a.provider === data.provider && a.subject === data.subject)) {
+          throw new Error("unique provider_subject");
+        }
+        if (socialAccounts.some((a) => a.userId === data.userId && a.provider === data.provider)) {
+          throw new Error("unique userId_provider");
+        }
+        const account: FakeSocialAccount = { id: nextId("social"), createdAt: new Date(), ...data };
+        socialAccounts.push(account);
+        return account;
       },
     },
     refreshToken: {
@@ -189,6 +262,7 @@ function createFakePrisma() {
     usersById,
     entriesById,
     refreshTokensById,
+    socialAccounts,
   };
 }
 
@@ -205,7 +279,7 @@ describe("전역 에러 핸들러 (SECURITY-HARDENING § 에러 응답 보안)",
     const signup = await app.inject({
       method: "POST",
       url: "/v1/auth/signup",
-      payload: { email: "err@example.com", password: "correct-horse-1" },
+      payload: { email: "err@example.com", password: "correct-horse-1", consent: CONSENT },
     });
     const token = signup.json().accessToken as string;
 
@@ -259,7 +333,7 @@ describe("요청 로그 (SECURITY-HARDENING § 로그 레벨 명시·민감정�
     const signup = await app.inject({
       method: "POST",
       url: "/v1/auth/signup",
-      payload: { email: "logtest@example.com", password: "correct-horse-1" },
+      payload: { email: "logtest@example.com", password: "correct-horse-1", consent: CONSENT },
     });
     const accessToken = signup.json().accessToken as string;
     const refreshCookie = signup.cookies.find((c) => c.name === "snatty_refresh")!.value;
@@ -317,7 +391,7 @@ describe("POST /v1/reminders (SECURITY-HARDENING § schedule 스키마 강화)",
     const res = await app.inject({
       method: "POST",
       url: "/v1/auth/signup",
-      payload: { email: "reminder@example.com", password: "correct-horse-1" },
+      payload: { email: "reminder@example.com", password: "correct-horse-1", consent: CONSENT },
     });
     return res.json().accessToken as string;
   }
@@ -361,7 +435,7 @@ describe("GET /v1/entries (SYNC-LIVE § 목록 조회)", () => {
     const res = await app.inject({
       method: "POST",
       url: "/v1/auth/signup",
-      payload: { email, password: "correct-horse-1" },
+      payload: { email, password: "correct-horse-1", consent: CONSENT },
     });
     return res.json().accessToken as string;
   }
@@ -521,7 +595,7 @@ describe("POST /v1/entries/quick (AUTH § 배포 시 하위호환 테스트 — 
     const res = await app.inject({
       method: "POST",
       url: "/v1/auth/signup",
-      payload: { email: "queued-record@example.com", password: "correct-horse-1" },
+      payload: { email: "queued-record@example.com", password: "correct-horse-1", consent: CONSENT },
     });
     return res.json().accessToken as string;
   }
@@ -586,7 +660,7 @@ describe("POST /v1/entries/quick (SYNC-LIVE § 대량 업로드 멱등성 재사
     const res = await app.inject({
       method: "POST",
       url: "/v1/auth/signup",
-      payload: { email: "bulk-upload@example.com", password: "correct-horse-1" },
+      payload: { email: "bulk-upload@example.com", password: "correct-horse-1", consent: CONSENT },
     });
     return res.json().accessToken as string;
   }
@@ -666,7 +740,7 @@ describe("DELETE /v1/entries/:id (soft delete)", () => {
     const res = await app.inject({
       method: "POST",
       url: "/v1/auth/signup",
-      payload: { email, password },
+      payload: { email, password, consent: CONSENT },
     });
     expect(res.statusCode).toBe(200);
     return res.json().accessToken as string;
@@ -769,7 +843,7 @@ describe("POST /v1/auth/* (docs/auth-token-strategy.md)", () => {
       const res = await app.inject({
         method: "POST",
         url: "/v1/auth/signup",
-        payload: { email: "new@example.com", password: "correct-horse-1" },
+        payload: { email: "new@example.com", password: "correct-horse-1", consent: CONSENT },
       });
       expect(res.statusCode).toBe(200);
       const body = res.json();
@@ -783,45 +857,80 @@ describe("POST /v1/auth/* (docs/auth-token-strategy.md)", () => {
       await app.inject({
         method: "POST",
         url: "/v1/auth/signup",
-        payload: { email: "dup@example.com", password: "correct-horse-1" },
+        payload: { email: "dup@example.com", password: "correct-horse-1", consent: CONSENT },
       });
       const res = await app.inject({
         method: "POST",
         url: "/v1/auth/signup",
-        payload: { email: "dup@example.com", password: "another-pass-1" },
+        payload: { email: "dup@example.com", password: "another-pass-1", consent: CONSENT },
       });
       expect(res.statusCode).toBe(409);
     });
 
-    it("과거 X-Dev-Email 시절 생성된 placeholder 계정(비밀번호 없음)과 이메일이 같으면 그 계정을 claim한다(같은 userId 유지)", async () => {
-      // X-Dev-Email 라우트는 이번 작업으로 완전히 제거돼 더 이상 API로 재현할 수 없으므로,
-      // "AUTH 도입 전에 이미 DB에 있던 passwordHash 없는 User" 상태를 직접 시딩해 재현한다.
+    it("비밀번호 없는 기존 계정(소셜 전용·옛 placeholder)과 이메일이 같아도 비밀번호를 붙여 주지 않고 409(계정 탈취 방지)", async () => {
+      // 이메일 인증 없이 남의 Apple·Google 계정에 비밀번호를 설정해 가져가는 경로를 막는다.
       const now = new Date();
-      const placeholder = {
-        id: "user_placeholder",
-        email: "dev@local.invalid",
+      const socialOnly = {
+        id: "user_social_only",
+        email: "social-only@example.com",
         passwordHash: null,
         createdAt: now,
         updatedAt: now,
       };
-      fake.usersByEmail.set(placeholder.email, placeholder);
-      fake.usersById.set(placeholder.id, placeholder);
-      const placeholderUserId = placeholder.id;
+      fake.usersByEmail.set(socialOnly.email, socialOnly);
+      fake.usersById.set(socialOnly.id, socialOnly);
 
       const res = await app.inject({
         method: "POST",
         url: "/v1/auth/signup",
-        payload: { email: "dev@local.invalid", password: "correct-horse-1" },
+        payload: { email: "social-only@example.com", password: "attacker-pass-1", consent: CONSENT },
+      });
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error).toBe("이미 가입된 이메일입니다");
+      expect(fake.usersById.get("user_social_only")?.passwordHash).toBeNull();
+    });
+
+    it("필수 동의가 없거나 하나라도 빠지면 400이고 계정을 만들지 않는다", async () => {
+      const missing = await app.inject({
+        method: "POST",
+        url: "/v1/auth/signup",
+        payload: { email: "noconsent@example.com", password: "correct-horse-1" },
+      });
+      expect(missing.statusCode).toBe(400);
+      const partial = await app.inject({
+        method: "POST",
+        url: "/v1/auth/signup",
+        payload: {
+          email: "noconsent@example.com",
+          password: "correct-horse-1",
+          consent: { age14: true, terms: true, privacy: false },
+        },
+      });
+      expect(partial.statusCode).toBe(400);
+      expect(fake.usersByEmail.has("noconsent@example.com")).toBe(false);
+    });
+
+    it("이메일은 대소문자·앞뒤 공백을 정리해 저장하고, 같은 주소로 다시 가입하면 409", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/v1/auth/signup",
+        payload: { email: "  Mixed@Example.COM ", password: "correct-horse-1", consent: CONSENT },
       });
       expect(res.statusCode).toBe(200);
-      expect(res.json().user.id).toBe(placeholderUserId); // 새 User가 아니라 기존 row를 claim
+      expect(res.json().user.email).toBe("mixed@example.com");
+      const dup = await app.inject({
+        method: "POST",
+        url: "/v1/auth/signup",
+        payload: { email: "mixed@example.com", password: "correct-horse-1", consent: CONSENT },
+      });
+      expect(dup.statusCode).toBe(409);
     });
 
     it("8자 미만 비밀번호는 400", async () => {
       const res = await app.inject({
         method: "POST",
         url: "/v1/auth/signup",
-        payload: { email: "short@example.com", password: "short" },
+        payload: { email: "short@example.com", password: "short", consent: CONSENT },
       });
       expect(res.statusCode).toBe(400);
     });
@@ -829,7 +938,7 @@ describe("POST /v1/auth/* (docs/auth-token-strategy.md)", () => {
 
   describe("login", () => {
     async function signup(email: string, password: string) {
-      await app.inject({ method: "POST", url: "/v1/auth/signup", payload: { email, password } });
+      await app.inject({ method: "POST", url: "/v1/auth/signup", payload: { email, password, consent: CONSENT } });
     }
 
     it("올바른 이메일·비밀번호면 200과 함께 새 토큰을 받는다", async () => {
@@ -863,7 +972,7 @@ describe("POST /v1/auth/* (docs/auth-token-strategy.md)", () => {
 
   describe("refresh", () => {
     async function loginAndGetCookie(email: string, password: string) {
-      await app.inject({ method: "POST", url: "/v1/auth/signup", payload: { email, password } });
+      await app.inject({ method: "POST", url: "/v1/auth/signup", payload: { email, password, consent: CONSENT } });
       const res = await app.inject({
         method: "POST",
         url: "/v1/auth/login",
@@ -917,7 +1026,7 @@ describe("POST /v1/auth/* (docs/auth-token-strategy.md)", () => {
       await app.inject({
         method: "POST",
         url: "/v1/auth/signup",
-        payload: { email: "logout@example.com", password: "correct-horse-1" },
+        payload: { email: "logout@example.com", password: "correct-horse-1", consent: CONSENT },
       });
       const login = await app.inject({
         method: "POST",
@@ -993,6 +1102,171 @@ describe("POST /v1/auth/* (docs/auth-token-strategy.md)", () => {
       });
       expect(res.statusCode).toBe(401);
       expect(res.json().error).toBe("유효하지 않은 로그인 정보입니다");
+    });
+
+    describe("계정 연결 규칙 (2026-12-14 PO·보안 결정)", () => {
+      function stubIdentity(identity: Partial<SocialIdentity> & { subject: string }) {
+        socialStub.identity = () => ({
+          email: null,
+          emailVerified: false,
+          ...identity,
+        });
+      }
+      afterEach(() => {
+        socialStub.identity = null;
+      });
+
+      async function social(payload: Record<string, unknown> = {}) {
+        return app.inject({
+          method: "POST",
+          url: "/v1/auth/social",
+          payload: { provider: "google", identityToken: "stubbed", ...payload },
+        });
+      }
+
+      it("새 사용자는 필수 동의 없이는 계정을 만들지 않는다(403 consent_required)", async () => {
+        stubIdentity({ subject: "g-new", email: "new-social@example.com", emailVerified: true });
+        const res = await social();
+        expect(res.statusCode).toBe(403);
+        expect(res.json().error).toBe("consent_required");
+        expect(fake.usersByEmail.has("new-social@example.com")).toBe(false);
+      });
+
+      it("동의하면 계정과 로그인 방법을 만들고, 다음부터는 이메일 없이 sub만으로 같은 계정에 로그인한다", async () => {
+        stubIdentity({ subject: "g-1", email: "new-social@example.com", emailVerified: true });
+        const first = await social({ consent: CONSENT });
+        expect(first.statusCode).toBe(200);
+        const userId = first.json().user.id as string;
+        expect(fake.socialAccounts).toHaveLength(1);
+        expect(fake.usersById.get(userId)?.termsAgreedAt).toBeInstanceOf(Date);
+
+        // Apple처럼 두 번째부터 email을 생략해도 연결된 계정으로 로그인
+        stubIdentity({ subject: "g-1" });
+        const again = await social();
+        expect(again.statusCode).toBe(200);
+        expect(again.json().user.id).toBe(userId);
+      });
+
+      it("provider가 확인하지 않은 이메일(email_verified=false)로는 계정을 찾거나 만들지 않는다", async () => {
+        stubIdentity({ subject: "g-unverified", email: "victim@example.com", emailVerified: false });
+        const res = await social({ consent: CONSENT });
+        expect(res.statusCode).toBe(401);
+        expect(res.json().error).toBe("email_not_verified");
+        expect(fake.usersByEmail.has("victim@example.com")).toBe(false);
+      });
+
+      it("같은 이메일의 이메일 가입 계정이 있으면 자동 연결하지 않고 409 link_required(토큰·쿠키 발급 없음)", async () => {
+        await app.inject({
+          method: "POST",
+          url: "/v1/auth/signup",
+          payload: { email: "both@example.com", password: "correct-horse-1", consent: CONSENT },
+        });
+        stubIdentity({ subject: "g-both", email: "both@example.com", emailVerified: true });
+        const res = await social();
+        expect(res.statusCode).toBe(409);
+        const body = res.json();
+        expect(body.error).toBe("link_required");
+        expect(body.methods).toEqual(["password"]);
+        expect(typeof body.linkToken).toBe("string");
+        expect(body.accessToken).toBeUndefined();
+        expect(refreshCookieValue(res)).toBeUndefined();
+        expect(fake.socialAccounts).toHaveLength(0);
+      });
+
+      it("기존 계정으로 로그인해 본인 확인을 마친 뒤 연결하면, 이후 소셜 로그인이 같은 계정으로 들어간다", async () => {
+        const signup = await app.inject({
+          method: "POST",
+          url: "/v1/auth/signup",
+          payload: { email: "link@example.com", password: "correct-horse-1", consent: CONSENT },
+        });
+        const userId = signup.json().user.id as string;
+        stubIdentity({ subject: "g-link", email: "link@example.com", emailVerified: true });
+        const { linkToken } = (await social()).json();
+
+        const login = await app.inject({
+          method: "POST",
+          url: "/v1/auth/login",
+          payload: { email: "link@example.com", password: "correct-horse-1" },
+        });
+        const accessToken = login.json().accessToken as string;
+
+        const link = await app.inject({
+          method: "POST",
+          url: "/v1/auth/social/link",
+          headers: { authorization: `Bearer ${accessToken}` },
+          payload: { linkToken },
+        });
+        expect(link.statusCode).toBe(200);
+
+        const after = await social();
+        expect(after.statusCode).toBe(200);
+        expect(after.json().user.id).toBe(userId);
+      });
+
+      it("로그인하지 않았거나 다른 이메일 계정으로는 연결할 수 없다", async () => {
+        await app.inject({
+          method: "POST",
+          url: "/v1/auth/signup",
+          payload: { email: "target@example.com", password: "correct-horse-1", consent: CONSENT },
+        });
+        const attacker = await app.inject({
+          method: "POST",
+          url: "/v1/auth/signup",
+          payload: { email: "attacker@example.com", password: "correct-horse-1", consent: CONSENT },
+        });
+        stubIdentity({ subject: "g-target", email: "target@example.com", emailVerified: true });
+        const { linkToken } = (await social()).json();
+
+        const noAuth = await app.inject({
+          method: "POST",
+          url: "/v1/auth/social/link",
+          payload: { linkToken },
+        });
+        expect(noAuth.statusCode).toBe(401);
+
+        const wrongUser = await app.inject({
+          method: "POST",
+          url: "/v1/auth/social/link",
+          headers: { authorization: `Bearer ${attacker.json().accessToken}` },
+          payload: { linkToken },
+        });
+        expect(wrongUser.statusCode).toBe(403);
+        expect(fake.socialAccounts).toHaveLength(0);
+      });
+
+      it("연결 증표(linkToken)는 access token으로 쓸 수 없다", async () => {
+        await app.inject({
+          method: "POST",
+          url: "/v1/auth/signup",
+          payload: { email: "token@example.com", password: "correct-horse-1", consent: CONSENT },
+        });
+        stubIdentity({ subject: "g-token", email: "token@example.com", emailVerified: true });
+        const { linkToken } = (await social()).json();
+        const res = await app.inject({
+          method: "GET",
+          url: "/v1/entries",
+          headers: { authorization: `Bearer ${linkToken}` },
+        });
+        expect(res.statusCode).toBe(401);
+      });
+
+      it("로그인 방법이 하나도 없는 옛 계정은 확인된 이메일의 소셜 로그인으로 이어 쓴다", async () => {
+        const now = new Date();
+        const legacy = {
+          id: "user_legacy_social",
+          email: "legacy@example.com",
+          passwordHash: null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        fake.usersByEmail.set(legacy.email, legacy);
+        fake.usersById.set(legacy.id, legacy);
+        stubIdentity({ subject: "g-legacy", email: "legacy@example.com", emailVerified: true });
+        const res = await social();
+        expect(res.statusCode).toBe(200);
+        expect(res.json().user.id).toBe("user_legacy_social");
+        expect(fake.socialAccounts).toHaveLength(1);
+      });
     });
   });
 });
