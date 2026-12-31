@@ -24,7 +24,8 @@ class SyncHttpError extends Error {
   }
 }
 
-function baseUrl() {
+/** API 서버 주소(끝 슬래시 제거). 미설정이면 빈 문자열 — 호출부는 네트워크 요청을 건너뛴다. */
+export function getApiBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SNATTY_API_URL?.trim();
   return raw ? raw.replace(/\/$/, "") : "";
 }
@@ -84,7 +85,7 @@ async function runRefresh(base: string): Promise<boolean> {
 }
 
 function refreshAccessToken(): Promise<boolean> {
-  const base = baseUrl();
+  const base = getApiBaseUrl();
   if (!base) return Promise.resolve(false);
 
   if (!refreshInFlight) {
@@ -102,7 +103,7 @@ function refreshAccessToken(): Promise<boolean> {
  * 그대로 실패 응답을 반환한다(무한 재시도 방지).
  */
 async function authedFetch(path: string, init: RequestInit): Promise<Response> {
-  const base = baseUrl();
+  const base = getApiBaseUrl();
 
   if (!accessToken) {
     await refreshAccessToken();
@@ -138,7 +139,7 @@ export async function postQuickEntry(params: {
   /** 재시도 시 서버 측 중복 생성을 막기 위한 idempotency key (로컬 record id 재사용). */
   clientMutationId?: string;
 }): Promise<void> {
-  const base = baseUrl();
+  const base = getApiBaseUrl();
   if (!base) return;
 
   const res = await authedFetch("/v1/entries/quick", {
@@ -181,7 +182,7 @@ function isPermanentlyInvalid(e: unknown): boolean {
  * 막는다(2026-07-22 SYNC-LIVE 통합 테스트에서 재현된 한계).
  */
 export async function syncPendingRecords(): Promise<void> {
-  if (!baseUrl()) return;
+  if (!getApiBaseUrl()) return;
 
   for (const record of getUnsyncedRecords()) {
     try {
