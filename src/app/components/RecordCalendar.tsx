@@ -26,7 +26,7 @@ export interface RecordCalendarProps {
 }
 
 const NAV_BUTTON =
-  "flex size-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[color:var(--colorElementBase1Default,#35363b)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--colorOutlinePrimaryDefault,#03584d)] disabled:cursor-not-allowed disabled:text-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.3))]";
+  "flex size-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[color:var(--colorElementBase1Default,#35363b)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--colorOutlinePrimaryDefault,#03584d)] aria-disabled:cursor-not-allowed aria-disabled:text-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.3))]";
 
 /**
  * 기록 달력(월·주) — 와이어프레임 CA1·CA2(1864:2672, 1864:2799).
@@ -43,6 +43,7 @@ export function RecordCalendar({
 }: RecordCalendarProps) {
   const weeks = mode === "month" ? monthWeeks(selected) : [weekDays(selected)];
   const unit = mode === "month" ? "달" : "주";
+  const isCurrent = isCurrentPeriod(mode, selected, today);
   const todayKey = dayKey(today);
   const selectedKey = dayKey(selected);
   const [weekStart, , , , , , weekEnd] = weekDays(selected);
@@ -73,8 +74,11 @@ export function RecordCalendar({
         <button
           type="button"
           aria-label={`다음 ${unit}`}
-          onClick={() => onMove(1)}
-          disabled={isCurrentPeriod(mode, selected, today)}
+          onClick={() => {
+            if (!isCurrent) onMove(1);
+          }}
+          // disabled를 쓰면 이번 달·주에 도착한 순간 키보드 포커스를 잃는다
+          aria-disabled={isCurrent}
           className={NAV_BUTTON}
         >
           <FunctionalIcon name="Chevron right" size={20} />
