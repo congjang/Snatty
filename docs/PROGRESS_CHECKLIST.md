@@ -357,7 +357,7 @@ sequenceDiagram
 | 1/17(일) | 로그인·가입([#8](https://github.com/congjang/Snatty/issues/8)), 로그인 만료 안내([#21](https://github.com/congjang/Snatty/issues/21)), 기록 이관([#22](https://github.com/congjang/Snatty/issues/22)) | 와이어프레임 있음 |
 | 1/24(일) | 마이·설정([#12](https://github.com/congjang/Snatty/issues/12)), 회원 탈퇴([#11](https://github.com/congjang/Snatty/issues/11)) | 와이어프레임 있음 |
 | 1/31(일) | 리스트·달력([#18](https://github.com/congjang/Snatty/issues/18)), 빈 상태([#19](https://github.com/congjang/Snatty/issues/19) 일부) | 리스트·달력은 시안 초안, 빈 상태는 와이어프레임 있음 |
-| 2/14(일) | 긴 글 읽기([#19](https://github.com/congjang/Snatty/issues/19) 나머지), 기록 삭제([#17](https://github.com/congjang/Snatty/issues/17)), 기록 수정([#24](https://github.com/congjang/Snatty/issues/24)), 온보딩 주제 선택([#20](https://github.com/congjang/Snatty/issues/20)) | 와이어프레임 없음 |
+| 2/14(일) | 긴 글 읽기([#19](https://github.com/congjang/Snatty/issues/19) 나머지), 기록 삭제([#17](https://github.com/congjang/Snatty/issues/17)), 기록 수정([#24](https://github.com/congjang/Snatty/issues/24)), 온보딩 주제 선택([#20](https://github.com/congjang/Snatty/issues/20)) | 와이어프레임 초안 있음, 검토 대기(2026-12-31) |
 
 ### UX·UI 설계 완료율 (2026-11-05 측정, 모바일 기준)
 
