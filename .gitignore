@@ -40,6 +40,18 @@ yarn-error.log*
 .env*
 !.env.example
 
+# 모바일 서명 키·인증서, 빌드 자격증명, Firebase 설정 (커밋 금지)
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+credentials.json
+google-services.json
+GoogleService-Info.plist
+
 # Claude Code local settings (contains API keys)
 .claude/settings.local.json
 
