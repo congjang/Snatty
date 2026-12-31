@@ -34,6 +34,7 @@ export function CalendarDateHeader({ className, labels = WEEKDAY_LABELS }: Calen
       {labels.map((label, i) => (
         <div
           key={label + i}
+          role="columnheader"
           className="flex min-h-0 min-w-0 flex-1 flex-col justify-center"
           data-node-id={i}
         >

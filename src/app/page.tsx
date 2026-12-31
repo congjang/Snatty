@@ -9,8 +9,11 @@ import {
   RecordTimeline,
   type RecordTimelineItem,
 } from "./components/RecordTimeline";
-import { SegmentControlIconType } from "./components/SegmentControlIconType";
+import { RecordCalendarView } from "./components/RecordCalendarView";
+import { RecordList } from "./components/RecordList";
+import { SegmentControlIconType, type SegmentControlMenu } from "./components/SegmentControlIconType";
 import { ToastMessage } from "./components/ToastMessage";
+import { groupRecordsByDay, listDayTitle, startOfDay, type CalendarMode } from "./lib/recordDays";
 import {
   getRecords,
   invalidateRecordsCache,
@@ -19,6 +22,7 @@ import {
 } from "./lib/recordsStore";
 import { ensureIdentityConsistency } from "./lib/session";
 import { syncPendingRecords } from "./lib/snattyApi";
+import { useStoredChoice } from "./lib/useStoredChoice";
 import { useWeatherSnapshot } from "./lib/useWeatherSnapshot";
 
 const TOAST_DURATION_MS = 2500;
@@ -40,6 +44,9 @@ function toTimelineItem(r: StoredRecord): RecordTimelineItem {
     weatherIcon: weatherIconFromStored(r.weather?.icon),
   };
 }
+
+const HOME_VIEWS: readonly SegmentControlMenu[] = ["card", "list", "calendar"];
+const CALENDAR_MODES: readonly CalendarMode[] = ["month", "week"];
 
 const NO_RECORDS: StoredRecord[] = [];
 let identityChecked = false;
@@ -76,8 +83,8 @@ const subscribeNever = () => () => {};
 /** 분 단위로 안정적인 현재 시각 — 서버/하이드레이션 값(0)과 달라도 안전하게 마운트 후 채워진다 */
 const getMinuteSnapshot = () => Math.floor(Date.now() / 60_000);
 
-/** 모아보기 타임라인(가로) — 앱의 첫 화면. 맨 끝 "새 기록" 카드나 FAB로 쓰기 화면(/write)에 진입 */
-export default function TimelinePage() {
+/** 모아보기 — 앱의 첫 화면. 같은 기록을 타임라인(가로)·리스트·달력으로 보고, 새 기록 버튼으로 쓰기 화면(/write)에 진입 */
+export default function HomePage() {
   const router = useRouter();
   const weather = useWeatherSnapshot();
 
@@ -95,6 +102,10 @@ export default function TimelinePage() {
       timeLabel: d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),
     };
   }, [minute]);
+
+  // 쓰기 화면에 다녀와도 보던 탭으로 돌아온다. 월·주는 앱을 다시 열어도 마지막에 본 보기로 연다.
+  const [view, setView] = useStoredChoice("session", "snatty-home-view", HOME_VIEWS, "card");
+  const [calendarMode, setCalendarMode] = useStoredChoice("local", "snatty-calendar-mode", CALENDAR_MODES, "month");
 
   const [focusId, setFocusId] = useState<string | null>(null);
   const [toastVisible, setToastVisible] = useState(false);
@@ -130,6 +141,17 @@ export default function TimelinePage() {
   // 저장소는 최신순 → 타임라인은 오래된 기록이 왼쪽
   const items = useMemo(() => records.map(toTimelineItem).reverse(), [records]);
 
+  const today = useMemo(() => (minute === 0 ? null : startOfDay(new Date(minute * 60_000))), [minute]);
+  const days = useMemo(
+    () =>
+      groupRecordsByDay(records).map((group) => ({
+        key: group.key,
+        day: group.day,
+        items: group.records.map(toTimelineItem),
+      })),
+    [records],
+  );
+
   // "시작" 카드의 시각 = 이 타임라인에서 가장 오래된 기록을 쓴 시각. 기록이 없으면 시각을 비운다.
   const oldest = items[0];
   const start = oldest
@@ -141,20 +163,44 @@ export default function TimelinePage() {
   return (
     <AppFrame tone="base2">
       <div className="flex justify-center px-[var(--gridPaddingXL,24px)] pb-[var(--gridPaddingL,16px)] pt-[calc(var(--gridPaddingXL,24px)+env(safe-area-inset-top))]">
-        <SegmentControlIconType activeMenu="card" disabledMenus={["list", "calendar"]} />
+        <SegmentControlIconType activeMenu={view} onChange={setView} />
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center">
-        <RecordTimeline
-          items={items}
-          start={start}
-          startLabel={RECORD_TOPIC_LABEL}
-          now={now}
-          nowWeatherIcon={weatherIconFromStored(weather?.icon)}
-          focusId={focusId}
-          onWrite={goWrite}
-        />
-      </div>
+      {view === "card" ? (
+        <div className="flex min-h-0 flex-1 items-center">
+          <RecordTimeline
+            items={items}
+            start={start}
+            startLabel={RECORD_TOPIC_LABEL}
+            now={now}
+            nowWeatherIcon={weatherIconFromStored(weather?.icon)}
+            focusId={focusId}
+            onWrite={goWrite}
+          />
+        </div>
+      ) : (
+        // 아래 여백은 마지막 카드가 새 기록 버튼(56px)에 가려지지 않게 하려는 것
+        <div
+          key={view}
+          className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-[calc(104px+env(safe-area-inset-bottom))]"
+        >
+          {today && view === "list" && (
+            <RecordList
+              groups={days.map(({ key, day, items }) => ({ key, title: listDayTitle(day, today), items }))}
+              onWrite={goWrite}
+            />
+          )}
+          {today && view === "calendar" && (
+            <RecordCalendarView
+              days={days}
+              today={today}
+              mode={calendarMode}
+              onModeChange={setCalendarMode}
+              onWrite={goWrite}
+            />
+          )}
+        </div>
+      )}
 
       <Fab
         aria-label="새 기록 쓰기"

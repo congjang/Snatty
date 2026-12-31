@@ -22,6 +22,8 @@ export type FeedRecordCardProps = {
   body: string;
   weatherLine?: string | null;
   weatherIcon?: WeatherIconName | null;
+  /** 본문을 이 줄 수까지만 보여 주고 넘으면 …로 줄인다 */
+  maxLines?: 2 | 4;
   className?: string;
 };
 
@@ -40,6 +42,7 @@ export function FeedRecordCard({
   body,
   weatherLine,
   weatherIcon,
+  maxLines = 2,
   className,
 }: FeedRecordCardProps) {
   return (
@@ -51,7 +54,7 @@ export function FeedRecordCard({
       weatherIcon={weatherIcon}
       weatherLine={weatherLine}
       date={date}
-      recordTextClassName="line-clamp-2"
+      recordTextClassName={cn("[overflow-wrap:anywhere]", maxLines === 4 ? "line-clamp-4" : "line-clamp-2")}
       className={cn("min-w-0 max-w-none", className)}
     />
   );

@@ -24,6 +24,8 @@ export type CalendarDayProps = {
   /** 다른 달 날짜 (흐린 텍스트) */
   isOutsideMonth?: boolean;
   onClick?: (date: Date) => void;
+  /** 스크린리더용 이름 (예: `12월 12일 토요일, 기록 있음`). 없으면 숫자만 읽힌다 */
+  ariaLabel?: string;
   className?: string;
 };
 
@@ -44,6 +46,7 @@ export function CalendarDay({
   isRangeEnd,
   isOutsideMonth,
   onClick,
+  ariaLabel,
   className,
 }: CalendarDayProps) {
   const disabled = state === "disabled";
@@ -61,6 +64,7 @@ export function CalendarDay({
       type="button"
       onClick={handleClick}
       disabled={disabled}
+      aria-label={ariaLabel}
       aria-pressed={isSelected}
       aria-current={isToday ? "date" : undefined}
       aria-disabled={disabled}
