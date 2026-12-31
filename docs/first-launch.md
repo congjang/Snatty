@@ -46,7 +46,7 @@
 
 | # | 문서 | 상태 | 한 줄 요약 | 관련 백로그 |
 |---|---|---|---|---|
-| 01 | [범위 결정](#01-범위-결정) | 🟢 완료 | 1.0 필수 경로 / 1.1 확장 범위 확정 | — |
+| 01 | [범위 결정](#01-범위-결정) | 🟢 완료 | 이전 범위 기록, 현재 범위는 [PRD](https://claude.ai/artifact/SWYoPCtjdhG6NjKsN2rAou) | — |
 | 02 | [모바일 스택·위젯 전략](#02-모바일-스택위젯-전략) | ⚪ 대기 | Expo prebuild 권장, 네이티브 미착수 | `NATIVE-APP`, `WIDGET` |
 | 03 | [백엔드 아키텍처](#03-백엔드-아키텍처) | 🟡 진행중 | API 스캐폴딩·오프라인 동기화(`SYNC`) 완료, 인증·보안·데이터 삭제 미완 | `AUTH`, `SECURITY-HARDENING`, `DATA-INTEGRITY`, `SYNC-LIVE` |
 | 04 | [데이터 모델](#04-데이터-모델) | 🟢 완료 | JournalEntry·AiArtifact 스키마 확정 | — |
@@ -84,7 +84,9 @@
 
 ## 01 범위 결정
 
-> **상태: 🟢 완료** — 범위 결정 채택됨. 실행 진행 상황은 아래 02~08과 [PROGRESS_CHECKLIST.md](./PROGRESS_CHECKLIST.md)에서 추적.
+> **이 절은 이전 범위 기록입니다(2026-12-31).** 현재 1차 론칭 범위는 [1차 론칭 PRD](https://claude.ai/artifact/SWYoPCtjdhG6NjKsN2rAou)를 따릅니다. 아래 1.0의 감정 태그·리마인더·AI는 1차에서 제외됐습니다.
+>
+> **상태: 🟢 완료** — 당시 범위 결정 채택됨. 실행 진행 상황은 아래 02~08과 [PROGRESS_CHECKLIST.md](./PROGRESS_CHECKLIST.md)에서 추적.
 
 **권장: 스토어 "첫 론칭"을 두 갈래로 나누되, 사용자에게는 하나의 제품으로 연속 배포.**
 
