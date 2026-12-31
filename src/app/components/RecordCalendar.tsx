@@ -1,0 +1,116 @@
+"use client";
+
+import { Button } from "./Button";
+import { CalendarDateHeader } from "./CalendarDateHeader";
+import { CalendarDay } from "./CalendarDay";
+import { FunctionalIcon } from "./FunctionalIcon";
+import {
+  calendarDayTitle,
+  dayKey,
+  isCurrentPeriod,
+  monthWeeks,
+  weekDays,
+  type CalendarMode,
+} from "../lib/recordDays";
+
+export interface RecordCalendarProps {
+  mode: CalendarMode;
+  /** 보여 줄 달·주를 정하는 날짜 */
+  anchor: Date;
+  selected: Date | null;
+  today: Date;
+  /** 기록이 있는 날(`2026-12-14`) — 점으로 표시 */
+  recordedDays: ReadonlySet<string>;
+  onSelect: (day: Date) => void;
+  onMove: (direction: -1 | 1) => void;
+  onToggleMode: () => void;
+}
+
+const NAV_BUTTON =
+  "flex size-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[color:var(--colorElementBase1Default,#35363b)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--colorOutlinePrimaryDefault,#03584d)] disabled:cursor-not-allowed disabled:text-[color:var(--colorElementBase1Disabled,rgba(0,0,0,0.3))]";
+
+/**
+ * 기록 달력(월·주) — 와이어프레임 CA1·CA2(1864:2672, 1864:2799).
+ * 아래 기록 목록을 가로로 넘기므로, 달력은 ‹ › 버튼으로만 넘겨 두 동작이 겹치지 않게 한다.
+ */
+export function RecordCalendar({
+  mode,
+  anchor,
+  selected,
+  today,
+  recordedDays,
+  onSelect,
+  onMove,
+  onToggleMode,
+}: RecordCalendarProps) {
+  const weeks = mode === "month" ? monthWeeks(anchor) : [weekDays(anchor)];
+  const unit = mode === "month" ? "달" : "주";
+  const todayKey = dayKey(today);
+  const selectedKey = selected && dayKey(selected);
+  const title = `${anchor.getFullYear()}년 ${anchor.getMonth() + 1}월`;
+
+  return (
+    <section
+      aria-label="기록 달력"
+      className="flex w-full flex-col rounded-[var(--gridRadiusXL,16px)] bg-[color:var(--colorBackgroundBase1Default,#ffffff)] p-[var(--gridPaddingS,8px)]"
+    >
+      <div className="flex items-center justify-between">
+        <button type="button" aria-label={`이전 ${unit}`} onClick={() => onMove(-1)} className={NAV_BUTTON}>
+          <FunctionalIcon name="Chevron left" size={20} />
+        </button>
+        <h2
+          aria-live="polite"
+          className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeTitleM,16px)] font-[number:var(--typographyFontWeightTitleM,600)] leading-[var(--typographyLineHeightTitleM,1.6)] text-[color:var(--colorElementBase1Default,#35363b)]"
+        >
+          {title}
+        </h2>
+        <button
+          type="button"
+          aria-label={`다음 ${unit}`}
+          onClick={() => onMove(1)}
+          disabled={isCurrentPeriod(mode, anchor, today)}
+          className={NAV_BUTTON}
+        >
+          <FunctionalIcon name="Chevron right" size={20} />
+        </button>
+      </div>
+
+      <div role="table" aria-label={title} className="flex flex-col gap-[var(--gridGapS,4px)]">
+        <CalendarDateHeader />
+        {weeks.map((week, row) => (
+          <div key={row} role="row" className="flex">
+            {week.map((day, col) => {
+              if (!day) return <div key={col} role="cell" className="h-11 flex-1" />;
+              const key = dayKey(day);
+              const recorded = recordedDays.has(key);
+              return (
+                <div key={col} role="cell" className="flex flex-1 justify-center">
+                  <CalendarDay
+                    date={day}
+                    state={
+                      key > todayKey
+                        ? "disabled"
+                        : key === todayKey
+                          ? "today"
+                          : day.getDay() === 0
+                            ? "holiday"
+                            : "enable"
+                    }
+                    showRecorded={recorded}
+                    isSelected={key === selectedKey}
+                    ariaLabel={`${calendarDayTitle(day, today)}${recorded ? ", 기록 있음" : ""}`}
+                    onClick={onSelect}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <Button variant="container" level="tertiary" size="S" fullWidth onClick={onToggleMode} className="mt-1 h-[36px]">
+        {mode === "month" ? "접어서 한 주만 보기" : "펼쳐서 한 달 보기"}
+      </Button>
+    </section>
+  );
+}

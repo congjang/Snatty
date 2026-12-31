@@ -59,8 +59,13 @@ function measureCards(scroller: HTMLElement, cardSelector: string) {
  * 움직임 줄이기 설정이면 감속 없이 바로 이동한다.
  *
  * @param cardSelector 한 장씩 넘길 때 목표가 되는 카드 요소의 CSS 선택자
+ * @param options.wheelToHorizontal 세로 휠을 가로 이동으로 바꿀지. 세로로 스크롤되는 화면 안에 놓을 때는 false
  */
-export function useFreeScroll(scrollerRef: RefObject<HTMLDivElement | null>, cardSelector: string) {
+export function useFreeScroll(
+  scrollerRef: RefObject<HTMLDivElement | null>,
+  cardSelector: string,
+  { wheelToHorizontal = true }: { wheelToHorizontal?: boolean } = {},
+) {
   const rafRef = useRef<number | null>(null);
   const targetRef = useRef(0);
   const dragRef = useRef<DragState | null>(null);
@@ -126,14 +131,14 @@ export function useFreeScroll(scrollerRef: RefObject<HTMLDivElement | null>, car
     };
     // 손가락으로 직접 스크롤을 시작하면 진행 중이던 감속을 멈춘다
     const onTouchStart = () => stop();
-    el.addEventListener("wheel", onWheel, { passive: false });
+    if (wheelToHorizontal) el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("touchstart", onTouchStart, { passive: true });
     return () => {
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("touchstart", onTouchStart);
       stop();
     };
-  }, [scrollerRef, glideTo, stop]);
+  }, [scrollerRef, glideTo, stop, wheelToHorizontal]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     stop();
