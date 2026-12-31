@@ -3,11 +3,11 @@ import {
   calendarDayTitle,
   dayKey,
   groupRecordsByDay,
+  hasRecordInPeriod,
   isCurrentPeriod,
   listDayTitle,
   monthWeeks,
   movePeriod,
-  switchMode,
   weekDays,
 } from "./recordDays";
 
@@ -15,11 +15,6 @@ const today = new Date(2026, 11, 14);
 const at = (...args: [number, number, number, number?]) => ({
   createdAt: new Date(args[0], args[1], args[2], args[3] ?? 0).toISOString(),
 });
-const keys = (position: { anchor: Date; selected: Date | null }) => [
-  dayKey(position.anchor),
-  position.selected && dayKey(position.selected),
-];
-
 describe("groupRecordsByDay", () => {
   it("입력 순서와 관계없이 최신 날짜, 같은 날은 최신 기록이 먼저 온다", () => {
     const groups = groupRecordsByDay([
@@ -75,42 +70,40 @@ describe("달력 날짜", () => {
 });
 
 describe("기간 이동", () => {
-  const recorded = new Set(["2026-10-05", "2026-10-20", "2026-12-07", "2026-12-12"]);
-  const start = { anchor: today, selected: today };
+  const move = (mode: "month" | "week", from: Date, direction: -1 | 1, now = today) =>
+    dayKey(movePeriod(mode, from, direction, now));
 
-  it("이전 달에 기록이 없으면 선택 없이, 있으면 가장 최근 기록일을 연다", () => {
-    const november = movePeriod("month", start, -1, today, recorded);
-    expect(keys(november)).toEqual(["2026-11-01", null]);
-    expect(keys(movePeriod("month", november, -1, today, recorded))).toEqual(["2026-10-20", "2026-10-20"]);
-    expect(keys(movePeriod("month", november, 1, today, recorded))).toEqual(["2026-12-14", "2026-12-14"]);
+  it("지난달은 같은 날짜, 지난주는 같은 요일을 선택한다", () => {
+    expect(move("month", today, -1)).toBe("2026-11-14");
+    expect(move("week", today, -1)).toBe("2026-12-07");
+    expect(move("week", new Date(2026, 11, 2), -1)).toBe("2026-11-25");
+    expect(move("month", new Date(2026, 0, 14), -1)).toBe("2025-12-14");
   });
 
-  it("31일에서 이동해도 달을 건너뛰지 않는다", () => {
+  it("같은 날짜가 없는 달은 말일을 선택한다", () => {
     const end = new Date(2026, 11, 31);
-    expect(keys(movePeriod("month", { anchor: end, selected: end }, -1, end, new Set()))[0]).toBe("2026-11-01");
+    expect(move("month", end, -1, end)).toBe("2026-11-30");
+    expect(move("month", new Date(2026, 0, 31), 1)).toBe("2026-02-28");
+  });
+
+  it("다음으로 넘겨도 오늘보다 뒤는 선택하지 않는다", () => {
+    expect(move("month", new Date(2026, 10, 10), 1)).toBe("2026-12-10");
+    expect(move("month", new Date(2026, 10, 20), 1)).toBe("2026-12-14");
+    expect(move("week", new Date(2026, 11, 12), 1)).toBe("2026-12-14");
   });
 
   it("이번 달·이번 주에서는 다음으로 넘어가지 않는다", () => {
-    expect(movePeriod("month", start, 1, today, recorded)).toBe(start);
-    expect(movePeriod("week", start, 1, today, recorded)).toBe(start);
-  });
-
-  it("주 단위로 이동한다", () => {
-    const lastWeek = movePeriod("week", start, -1, today, recorded);
-    expect(keys(lastWeek)).toEqual(["2026-12-12", "2026-12-12"]);
-    // 이번 주로 돌아오면 오늘을 선택한다
-    expect(keys(movePeriod("week", lastWeek, 1, today, recorded))).toEqual(["2026-12-14", "2026-12-14"]);
+    const day = new Date(2026, 11, 13);
+    expect(movePeriod("month", day, 1, today)).toBe(day);
+    expect(movePeriod("week", day, 1, today)).toBe(day);
   });
 });
 
-describe("월·주 전환", () => {
-  it("선택한 날은 유지한다", () => {
-    const position = { anchor: today, selected: today };
-    expect(switchMode("week", position, today, new Set())).toBe(position);
-  });
-
-  it("기록 없는 주에서 한 달로 펼치면 그 달의 기록일을 다시 고른다", () => {
-    const position = { anchor: new Date(2026, 9, 28), selected: null };
-    expect(keys(switchMode("month", position, today, new Set(["2026-10-05"])))).toEqual(["2026-10-05", "2026-10-05"]);
+describe("기간 안의 기록", () => {
+  it("보여 주는 달·주에 기록이 있는지 구분한다", () => {
+    const recorded = new Set(["2026-12-07"]);
+    expect(hasRecordInPeriod("month", today, recorded)).toBe(true);
+    expect(hasRecordInPeriod("week", today, recorded)).toBe(false);
+    expect(hasRecordInPeriod("week", new Date(2026, 11, 12), recorded)).toBe(true);
   });
 });

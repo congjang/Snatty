@@ -15,9 +15,8 @@ import {
 
 export interface RecordCalendarProps {
   mode: CalendarMode;
-  /** 보여 줄 달·주를 정하는 날짜 */
-  anchor: Date;
-  selected: Date | null;
+  /** 선택한 날. 이 날짜가 들어 있는 달·주를 보여 준다 */
+  selected: Date;
   today: Date;
   /** 기록이 있는 날(`2026-12-14`) — 점으로 표시 */
   recordedDays: ReadonlySet<string>;
@@ -35,7 +34,6 @@ const NAV_BUTTON =
  */
 export function RecordCalendar({
   mode,
-  anchor,
   selected,
   today,
   recordedDays,
@@ -43,13 +41,13 @@ export function RecordCalendar({
   onMove,
   onToggleMode,
 }: RecordCalendarProps) {
-  const weeks = mode === "month" ? monthWeeks(anchor) : [weekDays(anchor)];
+  const weeks = mode === "month" ? monthWeeks(selected) : [weekDays(selected)];
   const unit = mode === "month" ? "달" : "주";
   const todayKey = dayKey(today);
-  const selectedKey = selected && dayKey(selected);
-  const [weekStart, , , , , , weekEnd] = weekDays(anchor);
+  const selectedKey = dayKey(selected);
+  const [weekStart, , , , , , weekEnd] = weekDays(selected);
   const weekRange = `${weekStart.getMonth() + 1}월 ${weekStart.getDate()}일부터 ${weekEnd.getMonth() + 1}월 ${weekEnd.getDate()}일까지`;
-  const title = `${anchor.getFullYear()}년 ${anchor.getMonth() + 1}월`;
+  const title = `${selected.getFullYear()}년 ${selected.getMonth() + 1}월`;
 
   return (
     <section
@@ -76,7 +74,7 @@ export function RecordCalendar({
           type="button"
           aria-label={`다음 ${unit}`}
           onClick={() => onMove(1)}
-          disabled={isCurrentPeriod(mode, anchor, today)}
+          disabled={isCurrentPeriod(mode, selected, today)}
           className={NAV_BUTTON}
         >
           <FunctionalIcon name="Chevron right" size={20} />

@@ -2,13 +2,6 @@
 
 export type CalendarMode = "month" | "week";
 
-export interface CalendarPosition {
-  /** 지금 보여 주는 달·주를 정하는 날짜 */
-  anchor: Date;
-  /** 선택한 날. 보여 주는 기간에 기록이 하나도 없으면 null */
-  selected: Date | null;
-}
-
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export function startOfDay(date: Date): Date {
@@ -89,43 +82,25 @@ export function isCurrentPeriod(mode: CalendarMode, anchor: Date, today: Date): 
   return periodDays(mode, anchor).some((day) => dayKey(day) === key);
 }
 
-/** 기간을 열 때 선택할 날: 오늘이 들어 있으면 오늘, 아니면 기록이 있는 가장 최근 날, 기록이 없으면 선택 없음 */
-function openPeriod(
-  mode: CalendarMode,
-  anchor: Date,
-  today: Date,
-  recordedDays: ReadonlySet<string>,
-): CalendarPosition {
-  if (isCurrentPeriod(mode, anchor, today)) return { anchor: today, selected: today };
-  const latest = periodDays(mode, anchor)
-    .reverse()
-    .find((day) => recordedDays.has(dayKey(day)));
-  return latest ? { anchor: latest, selected: latest } : { anchor, selected: null };
+/** 보여 주는 달·주에 기록이 하나라도 있는지 */
+export function hasRecordInPeriod(mode: CalendarMode, anchor: Date, recordedDays: ReadonlySet<string>): boolean {
+  return periodDays(mode, anchor).some((day) => recordedDays.has(dayKey(day)));
 }
 
-/** 이전(-1)·다음(1) 달 또는 주로 이동. 오늘이 들어 있는 기간 뒤로는 가지 않는다. */
-export function movePeriod(
-  mode: CalendarMode,
-  position: CalendarPosition,
-  direction: -1 | 1,
-  today: Date,
-  recordedDays: ReadonlySet<string>,
-): CalendarPosition {
-  const { anchor } = position;
-  if (direction === 1 && isCurrentPeriod(mode, anchor, today)) return position;
-  const next =
-    mode === "month"
-      ? new Date(anchor.getFullYear(), anchor.getMonth() + direction, 1)
-      : new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + direction * 7);
-  return openPeriod(mode, next, today, recordedDays);
+/**
+ * 이전(-1)·다음(1) 달 또는 주로 넘겼을 때 선택할 날. 기록 유무와 관계없이 같은 날짜(월)·같은 요일(주)을 고른다.
+ * 그 달에 같은 날짜가 없으면 말일, 오늘보다 뒤면 오늘. 오늘이 들어 있는 기간 뒤로는 가지 않는다.
+ */
+export function movePeriod(mode: CalendarMode, selected: Date, direction: -1 | 1, today: Date): Date {
+  if (direction === 1 && isCurrentPeriod(mode, selected, today)) return selected;
+  const year = selected.getFullYear();
+  const month = selected.getMonth();
+  const date = selected.getDate();
+  if (mode === "week") return capAtToday(new Date(year, month, date + direction * 7), today);
+  const lastDate = new Date(year, month + direction + 1, 0).getDate();
+  return capAtToday(new Date(year, month + direction, Math.min(date, lastDate)), today);
 }
 
-/** 월↔주 전환. 선택한 날은 유지하고, 선택한 날이 없었다면 새 기간에서 다시 고른다. */
-export function switchMode(
-  nextMode: CalendarMode,
-  position: CalendarPosition,
-  today: Date,
-  recordedDays: ReadonlySet<string>,
-): CalendarPosition {
-  return position.selected ? position : openPeriod(nextMode, position.anchor, today, recordedDays);
+function capAtToday(day: Date, today: Date): Date {
+  return dayKey(day) > dayKey(today) ? startOfDay(today) : day;
 }
