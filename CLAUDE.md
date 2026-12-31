@@ -6,8 +6,9 @@
 
 ## 1. 프로젝트 개요
 
+- **제품 기준 문서:** [1차 론칭 PRD](https://claude.ai/artifact/SWYoPCtjdhG6NjKsN2rAou)가 제품 범위와 요구사항의 유일한 기준이다(2026-12-31 결정). PRD에 없는 기능은 만들지 않고, 범위를 바꾸려면 PRD를 먼저 고친다. 와이어프레임·이슈·PR에는 PRD 번호(R1~R9)를 적는다. 이 파일이나 `docs/`의 제품 범위가 PRD와 다르면 PRD를 따르고, 다른 점을 Lucy님에게 알린다
 - **앱명:** snatty-app (마이크로 저널링 앱)
-- **플랫폼:** Next.js 16 (웹) + Fastify API 서버 (`server/`) + 미래 네이티브 (`native/`)
+- **플랫폼:** Next.js 16 (웹) + Fastify API 서버 (`server/`) + iOS·Android 앱 (`native/`, 1차 론칭 포함 — 미착수)
 - **주요 기술:** Next.js 16 App Router, React 19, Tailwind CSS 4, TypeScript 5 strict, Prisma 6, Fastify 5, Framer Motion 12
 - **1차 론칭 범위(2026-10-22 결정):** "지금 이 순간을 기록하는 것"만. 할 일·마감일·리마인더 등은 후순위 — 백업 태그 `backup/todo-reminder-2026-10-22`, 안내 `docs/deferred-todo-reminder.md`. 서버 리마인더·푸시 토큰 API는 유지(기능으로 추가 예정). 리스트·달력 보기 탭은 살리는 방향. **감정 기록은 1차 론칭에는 숨기고(1순위 아님, 2026-11-11 결정) 구현만 해 둠** — 얼굴·눈·눈썹·코·입 부품을 조합해 감정 얼굴과 한글 키워드를 만들고(`src/app/lib/emotionFace.ts`), 쓰기 화면의 감정 영역·팝업은 `NEXT_PUBLIC_FEATURE_EMOTION=true`로 켠다(`src/app/lib/featureFlags.ts`, 기본 꺼짐; 오픈 후 바로 켤 수 있게 준비). 나머지 후순위 기능은 시안 없이 되살리거나 새로 설계하지 말 것
 - **베이스 해상도:** 모바일 우선 — 390px 기준, 744px 태블릿 대응
@@ -135,7 +136,7 @@ src/app/
 
 ### 5-2. 데이터 무결성
 
-- `JournalEntry.body`는 사용자가 수정할 수 있다 (2026-10-29). 수정 전 내용은 보관하지 않고 덮어쓰며, 기록 카드에 "수정됨"을 표시한다(2026-10-29 결정, 표시 디자인은 시안 대기). 다기기 수정 충돌 규칙은 미정 — 정해지기 전에 임의로 설계하지 말 것. 삭제는 소프트 삭제 유지
+- `JournalEntry.body`는 사용자가 수정할 수 있다 (2026-10-29). 수정 전 내용은 보관하지 않고 덮어쓰며, 기록 카드에 "수정됨"을 표시한다(2026-10-29 결정, 표시 디자인은 시안 대기). 두 기기에서 같은 기록을 수정하면 마지막에 수정한 내용을 남긴다(2026-12-31 결정). 삭제는 소프트 삭제 유지
 - localStorage 키 `snatty-records-v1` 스키마 변경 시 마이그레이션 로직 필수
 - Prisma 마이그레이션은 `migrate dev` → `migrate deploy` 절차 준수
 
