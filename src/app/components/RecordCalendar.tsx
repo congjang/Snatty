@@ -47,6 +47,8 @@ export function RecordCalendar({
   const unit = mode === "month" ? "달" : "주";
   const todayKey = dayKey(today);
   const selectedKey = selected && dayKey(selected);
+  const [weekStart, , , , , , weekEnd] = weekDays(anchor);
+  const weekRange = `${weekStart.getMonth() + 1}월 ${weekStart.getDate()}일부터 ${weekEnd.getMonth() + 1}월 ${weekEnd.getDate()}일까지`;
   const title = `${anchor.getFullYear()}년 ${anchor.getMonth() + 1}월`;
 
   return (
@@ -63,6 +65,12 @@ export function RecordCalendar({
           className="font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeTitleM,16px)] font-[number:var(--typographyFontWeightTitleM,600)] leading-[var(--typographyLineHeightTitleM,1.6)] text-[color:var(--colorElementBase1Default,#35363b)]"
         >
           {title}
+          {/* 같은 달 안에서 주만 바뀌면 제목이 그대로라, 스크린리더에는 날짜 범위까지 알린다 */}
+          {mode === "week" && (
+            <span className="sr-only">
+              {` ${weekRange}`}
+            </span>
+          )}
         </h2>
         <button
           type="button"
@@ -80,11 +88,11 @@ export function RecordCalendar({
         {weeks.map((week, row) => (
           <div key={row} role="row" className="flex">
             {week.map((day, col) => {
-              if (!day) return <div key={col} role="cell" className="h-11 flex-1" />;
+              if (!day) return <div key={col} role="cell" className="min-w-0 flex-1" />;
               const key = dayKey(day);
               const recorded = recordedDays.has(key);
               return (
-                <div key={col} role="cell" className="flex flex-1 justify-center">
+                <div key={col} role="cell" className="flex min-w-0 flex-1 justify-center">
                   <CalendarDay
                     date={day}
                     state={
@@ -100,6 +108,8 @@ export function RecordCalendar({
                     isSelected={key === selectedKey}
                     ariaLabel={`${calendarDayTitle(day, today)}${recorded ? ", 기록 있음" : ""}`}
                     onClick={onSelect}
+                    // 폭이 390px보다 좁은 휴대폰에서는 칸에 맞춰 원을 줄인다(최대 44px)
+                    className="aspect-square h-auto w-full max-w-11 shrink"
                   />
                 </div>
               );

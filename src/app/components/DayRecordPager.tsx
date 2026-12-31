@@ -36,8 +36,11 @@ export function DayRecordPager({ title, items }: DayRecordPagerProps) {
       <div className="flex items-center justify-between px-[var(--gridPaddingXL,24px)] font-[family-name:var(--typographyFontFamily)] text-[length:var(--typographyFontSizeLabelS,14px)] font-[number:var(--typographyFontWeightLabelS,500)] leading-[var(--typographyLineHeightLabelS,1.2)] text-[color:var(--colorElementBase2Default,#5e6068)]">
         <h2>{title}</h2>
         {items.length > 1 && (
-          <p aria-label={`${items.length}개 중 ${Math.min(index + 1, items.length)}번째 기록`}>
-            {Math.min(index + 1, items.length)}/{items.length}
+          <p>
+            <span aria-hidden data-pager-count>
+              {Math.min(index + 1, items.length)}/{items.length}
+            </span>
+            <span className="sr-only">{`${items.length}개 중 ${Math.min(index + 1, items.length)}번째 기록`}</span>
           </p>
         )}
       </div>

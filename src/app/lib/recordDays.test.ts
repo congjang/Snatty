@@ -96,7 +96,10 @@ describe("기간 이동", () => {
   });
 
   it("주 단위로 이동한다", () => {
-    expect(keys(movePeriod("week", start, -1, today, recorded))).toEqual(["2026-12-12", "2026-12-12"]);
+    const lastWeek = movePeriod("week", start, -1, today, recorded);
+    expect(keys(lastWeek)).toEqual(["2026-12-12", "2026-12-12"]);
+    // 이번 주로 돌아오면 오늘을 선택한다
+    expect(keys(movePeriod("week", lastWeek, 1, today, recorded))).toEqual(["2026-12-14", "2026-12-14"]);
   });
 });
 

@@ -3,7 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 const listeners = new Set<() => void>();
-/** 저장소를 쓸 수 없는 환경(프라이빗 모드 등)에서도 화면을 여는 동안은 선택이 유지되게 한다 */
+/** 이번에 고른 값. 저장에 실패해도(용량 초과·프라이빗 모드 등) 선택이 바로 반영되도록 저장소보다 먼저 읽는다 */
 const memory = new Map<string, string>();
 
 function subscribe(onChange: () => void) {
@@ -18,10 +18,12 @@ function storageOf(area: "local" | "session"): Storage {
 }
 
 function read(area: "local" | "session", key: string): string | null {
+  const chosen = memory.get(key);
+  if (chosen !== undefined) return chosen;
   try {
-    return storageOf(area).getItem(key) ?? memory.get(key) ?? null;
+    return storageOf(area).getItem(key);
   } catch {
-    return memory.get(key) ?? null;
+    return null;
   }
 }
 
